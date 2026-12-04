@@ -70,7 +70,8 @@ class AuthController extends Controller
 
         Auth::login($user);
 
-        return redirect()->route('calendar.index')->with('success', 'Registrazione completata! Ti abbiamo inviato un\'email: conferma l\'indirizzo per essere assegnato ai gruppi e usare il feed ICS.');
+        // intended(): chi si registra dal link del bot Telegram torna alla pagina di collegamento.
+        return redirect()->intended(route('calendar.index'))->with('success', 'Registrazione completata! Ti abbiamo inviato un\'email: conferma l\'indirizzo per essere assegnato ai gruppi e usare il feed ICS.');
     }
 
     public function logout(Request $request): RedirectResponse

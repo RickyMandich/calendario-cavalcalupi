@@ -3,6 +3,8 @@
 namespace App\Notifications;
 
 use App\Models\Event;
+use App\Models\TelegramLink;
+use App\Services\Telegram\MessageFormatter;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,9 +26,21 @@ class SessionMoved extends Notification implements ShouldQueue
     ) {
     }
 
+    /** Email, e Telegram se l'utente l'ha collegato (secondo la sua preferenza). */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return TelegramLink::channelsFor($notifiable);
+    }
+
+    public function toTelegram(object $notifiable): array
+    {
+        $label = MessageFormatter::e(MessageFormatter::label($this->event));
+
+        return [
+            'text' => "🔁 <b>Cambio giorno eseguito</b>\nSi è liberato un posto: <i>{$label}</i> passa da "
+                .MessageFormatter::day($this->oldStart).' a '.MessageFormatter::day($this->newStart).', come richiesto.',
+            'keyboard' => MessageFormatter::keyboard([MessageFormatter::button('Apri la sessione', route('events.show', $this->event))]),
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage

@@ -24,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // vede HTTP e genera link (feed ICS, asset) con http:// invece di https://.
         $middleware->trustProxies(at: '*');
 
+        // Il webhook di Telegram non ha token CSRF: lo protegge il segreto nell'header (vedi TelegramWebhookController).
+        $middleware->validateCsrfTokens(except: ['telegram/webhook']);
+
         $middleware->alias([
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,

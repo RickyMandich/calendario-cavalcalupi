@@ -235,6 +235,9 @@ Test inclusi:
 - `CalendarImportTest`: import del foglio mensile (richiede `phpoffice/phpspreadsheet`).
 - `ProfileTest`: pagina profilo (nome, email con password attuale e verifica, password, rigenerazione del token ICS).
 - `UserManagementActionsTest`: conferma manuale dell'email, reinvio della mail di conferma, eliminazione utenti (eventi/log conservati, scambi pendenti annullati).
+- Bot Telegram (`tests/Feature/Telegram*Test.php`, helper `Tests\Concerns\FakesTelegram`): `TelegramWebhookTest` (segreto, duplicati, gruppi non autorizzati, ambito dei comandi), `TelegramLinkingTest` (collegamento da bot e da Profilo, token, conflitti, scollegamento), `TelegramSetTopicTest` (chi può impostare il topic), `TelegramNotificationsTest` (messaggi nel gruppo, scambio = un solo messaggio, rollback, topic mancante o cancellato, import), `TelegramWeekCommandTest` (`/settimana`), `TelegramSessionCommandsTest` (comandi a passi e «Offri scambio»), `TelegramStaffCommandsTest` (`/assemblea`, `/evento`, `/profilo`, canale delle notifiche personali).
+
+`test.cmd` (Windows) lancia tutta la suite e scrive l'esito in `test.log`.
 
 I test creano gli utenti con `User::factory()` (email verificata di default, `->unverified()` per il caso contrario) e stanze, ruoli e sessioni con il trait `Tests\Concerns\CreatesRooms` (`createRoom`, `makeUser`, `makeSession`, `makeEvent`, `nextWeekday`). I test che passano da controller o `CalendarScheduler` devono prima creare una stanza utilizzabile nel giorno della sessione: senza stanze il giorno ha capienza 0 e la sessione viene rifiutata.
 
@@ -265,6 +268,60 @@ Nota: con Docker i comandi artisan vanno eseguiti nel container (`docker compose
 
 ---
 
+## 🤖 Bot Telegram
+
+Il bot porta il calendario su Telegram **senza cambiare nessuna regola**: capienza delle stanze, assemblee, cambio giorno e scambi restano quelli del sito (`CalendarScheduler`, `SessionSwapService`). Requisiti e decisioni in `analisi-botTelegram.md`, piano delle fasi in `implementationPlan-V-botTelegram.md`.
+
+**Stato**: fasi A, B e C scritte. Restano le verifiche a mano (test, migrazioni, prova con il bot reale): l'elenco è in `todo.md`, Fase 34.
+
+### Cosa fa oggi
+
+| Dove | Cosa |
+|---|---|
+| **Gruppo, topic «presenza»** | Il bot **scrive**: sessione/assemblea/evento creato, annullato, spostato; richiesta di cambio giorno in attesa (giorno pieno); un solo riepilogo per ogni import Excel. Uno **scambio** tra due gruppi è **un solo messaggio**. Le modifiche di solo titolo/descrizione non vengono notificate. Con suono: creazione e annullamento; senza suono: spostamenti, richieste in attesa, riepilogo import. Risponde solo a `/settimana` (nel topic collegato) e `/imposta_topic`. |
+| **Chat privata** | `/collega`, `/scollega`, `/settimana` (con `/settimana mie` filtra sui gruppi dell'utente), `/aiuto`, gli ordini sulle sessioni (`/nuova`, `/sposta`, `/annulla`, `/modifica`, `/richieste`), per CD/Admin `/assemblea` ed `/evento` (e `/annulla`, `/modifica` anche su di essi), `/profilo` (pulsanti «Apri nel browser» secondo il ruolo). Notifiche personali di scambio e cambio giorno. |
+| **Sito** | Profilo → sezione «Telegram»: collega/scollega e scelta del canale delle notifiche personali (email, Telegram, entrambe; predefinito entrambe). Pagina `/telegram/link/{token}` per confermare il collegamento iniziato dal bot. |
+
+Comandi (la lista per `/setcommands` di BotFather): `aiuto`, `collega`, `scollega`, `nuova`, `sposta`, `annulla`, `modifica`, `richieste`, `assemblea`, `evento`, `profilo`, `settimana`, `imposta_topic`. La descrizione mostrata da `/aiuto` sta in `App\Telegram\BotHandler::COMMANDS` (un solo punto per aggiungere un comando: classe, ambito `private|group|both`, se richiede l'account collegato).
+
+### Configurazione (una volta)
+
+1. Su Telegram, da **BotFather**: `/newbot` per creare un bot **dedicato al calendario** (non riusare quello dei deploy). Annotare token e username.
+2. Nel `.env` del server (mai nel repository): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (senza `@`), `TELEGRAM_WEBHOOK_SECRET` (stringa casuale a scelta, `A-Z a-z 0-9 _ -`). Senza token il bot e le notifiche sono spenti e il sito funziona normalmente.
+3. `php artisan migrate` (il `deploy.sh` lo fa già) e, **dopo il primo deploy**, `docker compose exec app php artisan telegram:set-webhook` (il deploy non lo esegue; serve `APP_URL` in `https://`). `php artisan telegram:set-webhook --info` mostra lo stato, `--delete` rimuove il webhook.
+4. Aggiungere il bot al gruppo dell'associazione. Un amministratore del gruppo Telegram che sia anche CD/Admin sul sito (account collegato) scrive `/imposta_topic` **dentro il topic «presenza»** e preme il pulsante: da quel momento le notifiche vanno lì. Il bot lavora in un solo gruppo e **abbandona** qualsiasi altro gruppo in cui lo aggiungono.
+5. **Sviluppo locale**: niente webhook pubblico, si usa `php artisan telegram:poll` (long polling, stessa logica del webhook; rimuove un eventuale webhook). Con `APP_URL=http://localhost` i pulsanti con link vengono omessi (Telegram rifiuterebbe l'intero messaggio); il testo del link di collegamento resta nel messaggio.
+
+Queste notifiche passano dalla coda (`QUEUE_CONNECTION=database`): il servizio `worker` deve essere attivo.
+
+### Collegamento account sito ↔ Telegram
+
+- **Dal bot**: `/collega` → link personale monouso (valido 10 minuti, salvato solo come hash `sha256`) → il browser mostra «collegare *Telegram* a *Nome*?»; se l'utente non è loggato la pagina propone Accedi / Registrati e poi ritorna da sola (`redirect()->intended()`, anche per la registrazione) → il bot scrive «Collegato come …».
+- **Dal sito**: Profilo → «Collega Telegram» apre `https://t.me/<bot>?start=link_<token>`: basta premere «Avvia».
+- Un Telegram = un account del sito e viceversa; collegamento permanente finché non si toglie (`/scollega` con conferma, oppure Profilo). **I permessi sono sempre quelli attuali del sito** (nessun ruolo viene copiato): se il CD cambia ruolo o permesso, il bot si adegua subito. Eliminando l'utente sparisce anche il collegamento (FK `cascade`). Anche chi ha l'email non verificata può collegare (resta Membro semplice, come sul sito).
+- Nessuna password passa mai da Telegram. L'identità in privato è l'id utente Telegram, non il nome visualizzato.
+
+### Come è fatto (mappa del codice)
+
+| Pezzo | Dove | Note |
+|---|---|---|
+| Client Bot API | `App\Services\Telegram\TelegramClient` | basato su `Http` di Laravel (nessun pacchetto: da qui non si poteva installare/aggiornare `composer.lock`); nei test `Http::fake(['api.telegram.org/*' => ...])`. Errori → `TelegramException` (porta `errorCode` e `retryAfter`) |
+| Webhook | `POST /telegram/webhook` → `TelegramWebhookController` | senza CSRF né sessione; header `X-Telegram-Bot-Api-Secret-Token` confrontato con `hash_equals` (senza segreto configurato risponde sempre 403); scarta gli `update_id` già visti; risponde sempre 200 (errori in `report()`) |
+| Smistamento | `App\Telegram\BotHandler`, `Context`, `Commands/*` | ignora bot, comandi per altri bot (`/cmd@altro_bot`), gruppi non configurati; **imposta l'utente collegato come utente autenticato** (`Auth::setUser`) per tutta la durata del comando, così `EventObserver` (che scrive l'autore con `Auth::id()`) attribuisce a lui le modifiche fatte dal bot |
+| Collegamento | `TelegramLinker`, `TelegramLinkController`, vista `telegram/link.blade.php`, tabelle `telegram_links` e `telegram_link_tokens` | `LinkException` per i conflitti |
+| Impostazioni | `TelegramSetting` (tabella `telegram_settings`, chiavi `group_chat_id` e `topic_id`) | `topic_id` vuoto = gruppo senza topic |
+| Notifiche | `EventTelegramObserver`, `SessionSwapRequestTelegramObserver`, `TelegramNotifier`, `MessageFormatter`, job `SendTelegramMessage` | gli osservatori sono **separati** da `EventObserver` (storico modifiche). Il testo si costruisce subito (istantanea) e il job parte con `DB::afterCommit`: se la transazione viene annullata non esce nulla. Lo scambio salva due eventi di fila: il primo `updated` resta in memoria, il secondo compone il messaggio unico. Import: `TelegramNotifier::muted()` attorno al commit + `importSummary()` |
+| Comandi a passi | `App\Telegram\Flows\*` (base `Flow`), tabella `telegram_conversations` | una conversazione per utente, scade dopo 15 minuti; `callback_data` = `codice:azione[:argomento]` e ogni codice va registrato in `BotHandler::FLOWS` (`n` nuova, `s` sposta, `a` annulla, `m` modifica, `o` offri scambio, `r` richieste, `e` assemblea, `v` evento). `NewAssemblyFlow` e `NewAssociationEventFlow` estendono `NewSessionFlow`. Ogni scrittura chiede conferma |
+| Scritture sugli eventi | `App\Actions\{CreateEvent, UpdateEvent, CancelEvent}` | condivise tra `EventController` e bot: autorizzano l'utente indicato e applicano le regole. Il cambio giorno passa da `SessionSwapService` |
+| Pulsanti dal gruppo | `/start new_<data>`, `/start swap_<id>` | aprono la chat privata sul giorno o sulla richiesta; serve l'account collegato |
+| Notifiche personali | `TelegramLink::channelsFor()`, `App\Notifications\Channels\TelegramChannel`, colonna `telegram_links.notification_channel` | `SessionMoved` e `SessionSwapped` hanno `toMail` e `toTelegram`; senza collegamento o senza token resta la sola email |
+| `/settimana` | `WeekSchedule` | settimana lunedì-domenica in `Europe/Rome`, messaggi spezzati sotto i 4096 caratteri |
+| Artisan | `telegram:set-webhook`, `telegram:poll` | |
+
+Regole da non rompere: il sito non dipende da Telegram (l'invio è sempre in coda, con retry e rispetto di `retry_after`; se il topic non esiste più l'impostazione si azzera e i CD collegati ricevono un avviso privato, al massimo ogni 6 ore); date e orari sempre `Europe/Rome`; testo in HTML di Telegram con `MessageFormatter::e()` su ogni dato dell'utente; ogni azione del bot deve passare dai Gate dell'utente collegato (`Gate::forUser`), mai da privilegi propri.
+
+---
+
 ## ⏰ Scheduler
 Per testare il ciclo di disattivazione gruppi da riga di comando:
 ```bash
@@ -291,11 +348,13 @@ Task pianificati (`routes/console.php`), eseguiti in produzione dal servizio `wo
 | Rotte | `routes/web.php`, `routes/console.php` | nessuna API separata: solo web + 2 endpoint JSON pubblici |
 | Autorizzazioni | `App\Providers\AppServiceProvider` | tutti i Gate (tabella sotto) e il testo italiano dell'email di verifica |
 | Controller | `app/Http/Controllers/` | `AuthController` (login, registrazione, quick-login locale), `CalendarController` (pagina, feed FullCalendar, disponibilità), `EventController`, `GroupController`, `RoomController`, `UserController`, `ProfileController`, `EmailVerificationController`, `SessionSwapController`, `CalendarImportController`, `IcsCalendarController` |
+| Azioni condivise | `app/Actions/` | creazione, modifica e annullamento eventi (sito e bot) |
 | Regole di dominio | `app/Services/` | `CalendarScheduler` (capienza, stanze, assemblee e lock: lo usano form, cambio giorno/scambi e import), `SessionSwapService` (cambio giorno, scambi, richieste in attesa), `CalendarImport/*` (parser del foglio + servizio anteprima/commit) |
 | Modelli | `app/Models/` | `User`, `Group` (pivot `group_user` con `can_manage_sessions`), `Event`, `EventLog`, `Room` + `RoomWeekday`, `SessionSwapRequest` |
 | Effetti collaterali | `app/Observers/EventObserver.php`, `app/Notifications/` | log delle modifiche e annullamento delle richieste obsolete; email `SessionSwapped` e `SessionMoved` |
 | Eccezioni | `app/Exceptions/SchedulingException.php` | violazione di una regola del calendario (porta `field` e `reason`) |
-| Comandi | `app/Console/Commands/` | `app:deactivate-groups`, `app:make-admin {email}` |
+| Comandi | `app/Console/Commands/` | `app:deactivate-groups`, `app:make-admin {email}`, `telegram:set-webhook`, `telegram:poll` |
+| Bot Telegram | `app/Telegram/`, `app/Services/Telegram/`, `app/Jobs/SendTelegramMessage.php` | vedi «Bot Telegram» |
 | Database | `database/migrations`, `database/seeders` | `RoleSeeder` (sempre), `DemoSeeder` (solo locale) |
 | Frontend | `resources/views`, `resources/css/app.css`, `resources/js` | `app.js`/`bootstrap.js` (entry), `calendar.js` (FullCalendar, entry separata), `nav.js` (menu mobile), `theme.js` (tema) |
 | Infra | `Dockerfile`, `docker/`, `docker-compose*.yml`, `.github/workflows/deploy.yml`, `bash/` | vedi «Infrastruttura Docker» |
@@ -315,7 +374,7 @@ Task pianificati (`routes/console.php`), eseguiti in produzione dal servizio `wo
 
 | Accesso | Rotte |
 |---|---|
-| Pubbliche | `/` → `/calendar`, `/calendar` (`?filter=my-groups`, `?view=list`), `GET /calendar/events`, `GET /calendar/availability`, `GET /calendar/ics/{token}`, `/up` (health check) |
+| Pubbliche | `/` → `/calendar`, `/calendar` (`?filter=my-groups`, `?view=list`), `GET /calendar/events`, `GET /calendar/availability`, `GET /calendar/ics/{token}`, `/up` (health check), `POST /telegram/webhook` (segreto nell'header), `/telegram/link/{token}` (conferma del collegamento, anche per ospiti) |
 | Ospiti | `/login`, `/register` (throttle), `/quick-login/{ruolo}` (solo `APP_ENV=local`) |
 | Utente loggato | `/profile*`, `/email/verify*`, `/events/*` (le azioni sono protette dai Gate), `/swap-requests`, `POST /events/{event}/swap-requests`, `DELETE /swap-requests/{id}`, `POST /logout` |
 | Staff | `/admin/groups*`, `/admin/users*`, `/admin/rooms*`, `/admin/import/calendar*` |
@@ -341,4 +400,6 @@ Task pianificati (`routes/console.php`), eseguiti in produzione dal servizio `wo
 | `analisi-finale-modifiche.md` | decisioni che hanno generato le fasi 13-21 | storico (il codice ha poi aggiunto verifica email, profilo, cambio giorno immediato) |
 | `ChatGPT-Analisi piano modifiche-*.md` | export della chat di analisi | storico, non modificare |
 | `implementationPlan-V-*.md` | piani delle modifiche già eseguite | storico |
+| `analisi-botTelegram.md` | requisiti e decisioni del bot Telegram | attuale (in attesa dell'ok del referente CD sui punti della sezione 13) |
+| `implementationPlan-V-botTelegram.md` | piano del bot Telegram per fasi A/B/C | eseguito (verifiche a mano in `todo.md`) |
 | `example/esempio-di-excel.jpg` | foglio mensile reale usato come riferimento dall'import | riferimento |

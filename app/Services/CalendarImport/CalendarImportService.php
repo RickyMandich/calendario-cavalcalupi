@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\User;
 use App\Services\CalendarScheduler;
+use App\Services\Telegram\TelegramNotifier;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -49,6 +50,8 @@ class CalendarImportService
      * Crea tutti gli eventi (e gli eventuali gruppi nuovi), oppure nessuno. La validazione viene RIPETUTA dentro il
      * lock perché il DB può essere cambiato dopo l'anteprima.
      *
+     * Le notifiche Telegram delle singole righe sono silenziate: a import riuscito parte UN solo riepilogo.
+     *
      * @return int numero di eventi creati
      *
      * @throws ImportException
@@ -57,8 +60,9 @@ class CalendarImportService
     public function commit(string $path, ImportOptions $options, User $by): int
     {
         $cells = $this->parser->parse($path);
+        $createdEvents = [];
 
-        return $this->scheduler->withLock(function () use ($cells, $options, $by) {
+        $count = TelegramNotifier::muted(fn () => $this->scheduler->withLock(function () use ($cells, $options, $by, &$createdEvents) {
             $preview = $this->analyze($cells, $options);
 
             if (! $preview->canCommit() || $preview->unresolvedGroups()) {
@@ -81,12 +85,16 @@ class CalendarImportService
                 if ($row->kind === 'table') {
                     $attributes['group_id'] = $groupIds[$row->groupKey];
                 }
-                Event::create(array_merge($attributes, ['created_by' => $by->id]));
+                $createdEvents[] = Event::create(array_merge($attributes, ['created_by' => $by->id]));
                 $created++;
             }
 
             return $created;
-        });
+        }));
+
+        app(TelegramNotifier::class)->importSummary($createdEvents);
+
+        return $count;
     }
 
     /**

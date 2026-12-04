@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -84,6 +85,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function groups(): BelongsToMany
     {
         return $this->belongsToMany(Group::class)->withPivot('can_manage_sessions')->withTimestamps();
+    }
+
+    /**
+     * Collegamento all'account Telegram (al massimo uno).
+     */
+    public function telegramLink(): HasOne
+    {
+        return $this->hasOne(TelegramLink::class);
     }
 
     /**

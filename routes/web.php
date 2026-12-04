@@ -10,8 +10,13 @@ use App\Http\Controllers\IcsCalendarController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\SessionSwapController;
+use App\Http\Controllers\TelegramLinkController;
+use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Controllers\UserController;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', function () {
     return redirect()->route('calendar.index');
@@ -19,6 +24,13 @@ Route::get('/', function () {
 
 // Public ICS feed endpoint
 Route::get('/calendar/ics/{token}', IcsCalendarController::class)->name('calendar.ics');
+
+// Bot Telegram: webhook chiamato da Telegram (protetto dal segreto nell'header, senza CSRF né sessione)
+// e pagina pubblica del link di collegamento (l'ospite può accedere o registrarsi e poi torna qui).
+Route::post('/telegram/webhook', TelegramWebhookController::class)
+    ->withoutMiddleware([ValidateCsrfToken::class, StartSession::class, ShareErrorsFromSession::class])
+    ->name('telegram.webhook');
+Route::get('/telegram/link/{token}', [TelegramLinkController::class, 'show'])->name('telegram.link.show');
 
 // Authentication routes
 Route::middleware('guest')->group(function () {
@@ -54,6 +66,12 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile/email', [ProfileController::class, 'updateEmail'])->middleware('throttle:6,1')->name('profile.email');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:6,1')->name('profile.password');
     Route::post('/profile/ics-token', [ProfileController::class, 'regenerateIcsToken'])->middleware('throttle:6,1')->name('profile.ics-token');
+
+    // Collegamento Telegram (senza `verified`: vale anche per chi si è appena registrato dal link del bot)
+    Route::post('/telegram/link/{token}', [TelegramLinkController::class, 'confirm'])->middleware('throttle:10,1')->name('telegram.link.confirm');
+    Route::post('/profile/telegram/link', [TelegramLinkController::class, 'start'])->middleware('throttle:6,1')->name('profile.telegram.link');
+    Route::put('/profile/telegram/channel', [TelegramLinkController::class, 'updateChannel'])->name('profile.telegram.channel');
+    Route::delete('/profile/telegram', [TelegramLinkController::class, 'destroy'])->name('profile.telegram.unlink');
 
     // Events Management
     Route::get('/events/create', [EventController::class, 'create'])->name('events.create');

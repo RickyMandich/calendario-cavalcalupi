@@ -2,21 +2,29 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CancelEvent;
+use App\Actions\CreateEvent;
+use App\Actions\UpdateEvent;
 use App\Exceptions\SchedulingException;
 use App\Models\Event;
 use App\Models\Group;
-use App\Services\CalendarScheduler;
-use App\Services\SessionSwapService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
+/**
+ * Le scritture (creazione, modifica, annullamento) stanno in App\Actions\*, condivise con il bot Telegram:
+ * qui restano validazione della richiesta e risposta HTTP.
+ */
 class EventController extends Controller
 {
-    public function __construct(private CalendarScheduler $scheduler, private SessionSwapService $swaps)
-    {
+    public function __construct(
+        private CreateEvent $createEvent,
+        private UpdateEvent $updateEvent,
+        private CancelEvent $cancelEvent,
+    ) {
     }
 
     /**
@@ -60,19 +68,8 @@ class EventController extends Controller
             'group_id' => ['nullable', 'required_if:type,session', 'exists:groups,id'],
         ]);
 
-        if (in_array($validated['type'], ['assembly', 'association_event'])) {
-            Gate::authorize('manage-assemblies');
-            $validated['group_id'] = null;
-        } else {
-            $group = Group::findOrFail($validated['group_id']);
-            if (! $group->is_active) {
-                return back()->withErrors(['group_id' => 'Non è possibile creare sessioni per gruppi non attivi.'])->withInput();
-            }
-            Gate::authorize('manage-group-sessions', $group);
-        }
-
         try {
-            $event = $this->scheduler->createEvent($validated, $user);
+            $event = $this->createEvent->handle($validated, $user);
         } catch (SchedulingException $e) {
             return back()->withErrors([$e->field => $e->getMessage()])->withInput();
         }
@@ -135,17 +132,8 @@ class EventController extends Controller
 
         $validated = $request->validate($rules);
 
-        if (isset($validated['group_id'])) {
-            $group = Group::findOrFail($validated['group_id']);
-            if (! $group->is_active) {
-                return back()->withErrors(['group_id' => 'Il gruppo selezionato non è attivo.'])->withInput();
-            }
-        }
-
-        $oldStart = $event->start_time->copy();
-
         try {
-            $event = $this->scheduler->updateEvent($event, $validated, $user);
+            $event = $this->updateEvent->handle($event, $validated, $user);
         } catch (SchedulingException $e) {
             $message = $e->getMessage();
             if ($e->reason === 'full') {
@@ -153,11 +141,6 @@ class EventController extends Controller
             }
 
             return back()->withErrors([$e->field => $message])->withInput();
-        }
-
-        // Se la sessione ha lasciato un giorno, chi era in attesa di quel posto può passare.
-        if ($event->type === 'session' && $oldStart->toDateString() !== $event->start_time->toDateString()) {
-            $this->swaps->fulfillWaiting($oldStart);
         }
 
         return redirect()->route('events.show', $event)->with('success', 'Evento aggiornato con successo!');
@@ -169,16 +152,7 @@ class EventController extends Controller
      */
     public function destroy(Event $event): RedirectResponse
     {
-        Gate::authorize('delete-event', $event);
-
-        $isSession = $event->type === 'session';
-        $day = $event->start_time->copy();
-
-        $this->scheduler->withLock(fn () => $event->delete());
-
-        if ($isSession) {
-            $this->swaps->fulfillWaiting($day);
-        }
+        $isSession = $this->cancelEvent->handle($event, Auth::user());
 
         return redirect()->route('calendar.index')->with('success', $isSession ? 'Sessione annullata.' : 'Evento rimosso con successo.');
     }

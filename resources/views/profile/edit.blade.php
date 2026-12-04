@@ -115,5 +115,51 @@
             </p>
         @endif
     </div>
+
+    <!-- Telegram -->
+    @php($telegramLink = $user->telegramLink)
+    <div class="panel p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <h2 class="text-lg font-semibold text-brand-950">Telegram</h2>
+            @if($telegramLink)
+                <span class="badge bg-brand-100 text-brand-800 border-brand-300">Collegato</span>
+            @endif
+        </div>
+        @if($errors->has('telegram'))
+            <p class="text-xs text-rose-600 mb-3">{{ $errors->first('telegram') }}</p>
+        @endif
+        @if($telegramLink)
+            <p class="text-xs text-gray-500 mb-4">
+                Il tuo account è collegato a <strong>{{ $telegramLink->displayName() }}</strong>: dal bot puoi fare le operazioni che il tuo ruolo permette sul sito.
+            </p>
+            <form method="POST" action="{{ route('profile.telegram.channel') }}" class="mb-4 space-y-2">
+                @csrf
+                @method('PUT')
+                <label for="notification_channel" class="field-label">Notifiche personali (scambi e cambi giorno)</label>
+                <select id="notification_channel" name="notification_channel" class="field">
+                    @foreach(\App\Models\TelegramLink::CHANNELS as $value => $label)
+                        <option value="{{ $value }}" @selected($telegramLink->notification_channel === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="btn-secondary">Salva</button>
+            </form>
+            <form method="POST" action="{{ route('profile.telegram.unlink') }}"
+                  onsubmit="return confirm('Scollegare Telegram? Non potrai più dare ordini dal bot finché non ricolleghi.')">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn-secondary">Scollega Telegram</button>
+            </form>
+        @elseif(filled(config('services.telegram.bot_username')))
+            <p class="text-xs text-gray-500 mb-4">
+                Collega Telegram per ricevere e dare ordini dal bot del calendario. Si apre il bot: basta premere «Avvia».
+            </p>
+            <form method="POST" action="{{ route('profile.telegram.link') }}">
+                @csrf
+                <button type="submit" class="btn-primary">Collega Telegram</button>
+            </form>
+        @else
+            <p class="text-xs text-gray-500">Il bot Telegram non è ancora configurato.</p>
+        @endif
+    </div>
 </div>
 @endsection

@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Observers\SessionSwapRequestTelegramObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[ObservedBy([SessionSwapRequestTelegramObserver::class])]
 class SessionSwapRequest extends Model
 {
     protected $fillable = [
