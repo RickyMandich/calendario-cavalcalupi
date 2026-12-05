@@ -31,8 +31,9 @@ RUN composer dump-autoload --optimize --no-dev
 
 # --- Stage 3: icone del sito (favicon, apple-touch, manifest) ---
 # Genera tutte le varianti a partire da public/icon.svg (script in
-# docker/icons/generate-icons.sh). Copia solo SVG e script, quindi lo stage
-# viene ricostruito (cache invalidata) solo quando uno dei due cambia.
+# docker/icons/generate-icons.sh). Copia solo SVG, script e .env-overrides (per la
+# versione negli URL del manifest), quindi le icone vengono rigenerate solo quando
+# uno dei tre cambia (cioè anche a ogni release).
 FROM debian:bookworm-slim AS icon-builder
 RUN apt-get update \
     && apt-get install -y --no-install-recommends librsvg2-bin imagemagick \
@@ -40,8 +41,10 @@ RUN apt-get update \
 WORKDIR /work
 COPY docker/icons/generate-icons.sh /usr/local/bin/generate-icons.sh
 COPY public/icon.svg /work/icon.svg
-RUN sed -i 's/\r$//' /usr/local/bin/generate-icons.sh \
-    && sh /usr/local/bin/generate-icons.sh /work/icon.svg /out/icons
+COPY .env-overrides /work/.env-overrides
+RUN sed -i 's/\r$//' /usr/local/bin/generate-icons.sh /work/.env-overrides \
+    && . /work/.env-overrides \
+    && ICON_VERSION="$APP_VERSION" sh /usr/local/bin/generate-icons.sh /work/icon.svg /out/icons
 
 # --- Stage 4: immagine finale PHP-FPM ---
 FROM php:8.2-fpm-alpine

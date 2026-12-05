@@ -256,3 +256,11 @@
   - [x] Fase B scritta: azioni condivise `App\Actions\*`, tabella `telegram_conversations`, `/nuova`, `/sposta`, `/annulla`, `/modifica`, `/richieste`, pulsanti «Offri scambio» e «Proponi una sessione per questo giorno», `TelegramSessionCommandsTest`.
   - [x] Fase C scritta: `/assemblea`, `/evento`, notifiche personali con preferenza di canale, `/profilo` con pulsanti «Apri nel browser», `TelegramStaffCommandsTest`, README.
   - [ ] Fasi B e C: prova con il bot reale (ogni comando, «Offri scambio», notifica privata con il worker attivo) e aggiornare `/setcommands` in BotFather.
+
+- [ ] **Fase 35: Versione negli URL delle icone** (modifica piccola, senza implementation plan)
+  - [x] `App\Support\Icons::url()` usato da favicon e logo (header, login, registrazione).
+  - [x] Versione anche negli URL di `site.webmanifest` (`ICON_VERSION` in `generate-icons.sh`, letta da `.env-overrides` nel `Dockerfile`).
+  - [x] `NavigationTest` e README aggiornati.
+  - [ ] Eseguire `php artisan test` e ricostruire l'immagine in dev.
+  - [ ] Rilasciare con `bash/all.sh` e controllare in produzione che gli URL abbiano `?v=`.
+  - [ ] **Sicurezza**: `deploy.sh` sul server ha ancora il token Telegram in chiaro, ed è stato di nuovo incollato in chat (2026-12-05). Rigenerarlo (`/revoke`) e leggerlo da un file non versionato.

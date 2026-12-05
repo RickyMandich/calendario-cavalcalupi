@@ -62,12 +62,14 @@ class NavigationTest extends TestCase
 
     public function test_logo_and_favicons_use_files_generated_by_the_build_not_the_source_svg(): void
     {
-        $logo = asset('build/icons/android-chrome-192x192.png');
+        config(['app.version' => '9.9.9']);
+        $logo = asset('build/icons/android-chrome-192x192.png').'?v=9.9.9';
 
         foreach (['/calendar', '/login', '/register'] as $url) {
             $this->get($url)->assertOk()
                 ->assertSee($logo, false)
-                ->assertSee(asset('build/icons/favicon-32x32.png'), false)
+                ->assertSee(asset('build/icons/favicon-32x32.png').'?v=9.9.9', false)
+                ->assertSee(asset('build/icons/site.webmanifest').'?v=9.9.9', false)
                 ->assertDontSee('icon.svg', false);
         }
     }

@@ -11,6 +11,7 @@
 #   ICON_APPLE_BG  sfondo dell'apple-touch-icon    (default: #15803d; iOS non gestisce la
 #                  trasparenza e la riempirebbe di nero)
 #   ICON_BASE_URL  prefisso URL delle icone         (default: /build/icons)
+#   ICON_VERSION   versione aggiunta come ?v=... agli URL del manifest (default: nessuna)
 set -eu
 
 SRC="${1:?manca l'SVG sorgente}"
@@ -20,6 +21,7 @@ APP_NAME="${ICON_APP_NAME:-Calendario Cavalcalupi}"
 THEME="${ICON_THEME:-#15803d}"
 APPLE_BG="${ICON_APPLE_BG:-#15803d}"
 BASE_URL="${ICON_BASE_URL:-/build/icons}"
+QUERY="${ICON_VERSION:+?v=$ICON_VERSION}"
 
 [ -f "$SRC" ] || { echo "SVG sorgente non trovato: $SRC" >&2; exit 1; }
 mkdir -p "$OUT"
@@ -55,8 +57,8 @@ cat > "$OUT/site.webmanifest" <<EOF
   "name": "$APP_NAME",
   "short_name": "Cavalcalupi",
   "icons": [
-    { "src": "$BASE_URL/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "$BASE_URL/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "$BASE_URL/android-chrome-192x192.png$QUERY", "sizes": "192x192", "type": "image/png" },
+    { "src": "$BASE_URL/android-chrome-512x512.png$QUERY", "sizes": "512x512", "type": "image/png" }
   ],
   "theme_color": "$THEME",
   "background_color": "#ffffff",
