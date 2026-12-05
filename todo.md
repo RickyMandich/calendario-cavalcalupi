@@ -264,3 +264,10 @@
   - [ ] Eseguire `php artisan test` e ricostruire l'immagine in dev.
   - [ ] Rilasciare con `bash/all.sh` e controllare in produzione che gli URL abbiano `?v=`.
   - [ ] **Sicurezza**: `deploy.sh` sul server ha ancora il token Telegram in chiaro, ed è stato di nuovo incollato in chat (2026-12-05). Rigenerarlo (`/revoke`) e leggerlo da un file non versionato.
+
+- [ ] **Fase 36: Comandi con `@nomebot` nel gruppo** (modifica piccola, senza implementation plan)
+  - [x] Causa trovata (2026-12-05): `TELEGRAM_BOT_USERNAME` nel `.env` del server aveva la `@` davanti.
+  - [x] `config/services.php` toglie `@` e spazi dallo username.
+  - [x] Log dei comandi per altri bot e dei `/settimana` fuori dal topic collegato; test e README aggiornati.
+  - [ ] Correggere il `.env` del server e `docker compose restart app`.
+  - [ ] Riprovare nel gruppo di prova `/settimana` con e senza `@` (con il bot reale alcuni `/settimana` senza `@` non hanno avuto risposta).
