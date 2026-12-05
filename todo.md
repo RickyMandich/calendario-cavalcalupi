@@ -271,3 +271,4 @@
   - [x] Log dei comandi per altri bot e dei `/settimana` fuori dal topic collegato; test e README aggiornati.
   - [ ] Correggere il `.env` del server e `docker compose restart app`.
   - [ ] Riprovare nel gruppo di prova `/settimana` con e senza `@` (con il bot reale alcuni `/settimana` senza `@` non hanno avuto risposta).
+  - [x] `deploy.yml`: il deploy parte solo con i push su `main` (filtro `branches` riattivato).
