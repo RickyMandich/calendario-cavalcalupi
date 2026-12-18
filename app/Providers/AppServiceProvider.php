@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Event;
 use App\Models\Group;
+use App\Models\Report;
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -46,6 +47,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-users', fn (User $user) => $user->isStaff());
         Gate::define('manage-rooms', fn (User $user) => $user->isStaff());
         Gate::define('import-calendar', fn (User $user) => $user->isStaff());
+        Gate::define('manage-reports', fn (User $user) => $user->isStaff());
+
+        // Segnalazioni: le vede chi le ha scritte e lo staff; si risponde finché sono aperte (lo staff sempre)
+        Gate::define('view-report', fn (User $user, Report $report) => $user->isStaff() || $report->user_id === $user->id);
+        Gate::define('comment-report', function (User $user, Report $report) {
+            return $user->isStaff() || ($report->user_id === $user->id && ! $report->isClosed());
+        });
 
         // Permesso "gestione sessioni" per gruppo (staff sempre; altri solo se assegnato in quel gruppo)
         Gate::define('manage-group-sessions', fn (User $user, Group $group) => $user->canManageSessionsOf($group));
