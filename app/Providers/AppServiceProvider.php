@@ -57,10 +57,12 @@ class AppServiceProvider extends ServiceProvider
             || $key->owner_id === $user->id
             || $key->holder_id === $user->id);
 
-        // Segnalazioni: le vede chi le ha scritte e lo staff; si risponde finché sono aperte (lo staff sempre)
-        Gate::define('view-report', fn (User $user, Report $report) => $user->isStaff() || $report->user_id === $user->id);
+        // Segnalazioni: le gestisce l'Admin (tutte) o il CD (solo le non tecniche, cioè le domande);
+        // le vede anche chi le ha scritte, che risponde finché sono aperte
+        Gate::define('handle-report', fn (User $user, Report $report) => $report->canBeHandledBy($user));
+        Gate::define('view-report', fn (User $user, Report $report) => $report->user_id === $user->id || $report->canBeHandledBy($user));
         Gate::define('comment-report', function (User $user, Report $report) {
-            return $user->isStaff() || ($report->user_id === $user->id && ! $report->isClosed());
+            return $report->canBeHandledBy($user) || ($report->user_id === $user->id && ! $report->isClosed());
         });
 
         // Permesso "gestione sessioni" per gruppo (staff sempre; altri solo se assegnato in quel gruppo)

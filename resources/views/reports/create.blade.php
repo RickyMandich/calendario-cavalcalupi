@@ -23,6 +23,7 @@
                     </label>
                 @endforeach
             </div>
+            <p class="text-xs text-gray-500 mt-2">Problemi, funzioni scomode e nuove funzioni sul sito le legge l'Admin; le domande le legge il CD.</p>
         </fieldset>
 
         <div>
