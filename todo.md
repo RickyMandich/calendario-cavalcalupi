@@ -284,3 +284,9 @@
   - [x] Viste `keys/index` e voce di menu «Chiavi».
   - [x] Test `AssociationKeysTest` (16 test), README, versione. Suite completa: 328 test verdi (2026-12-18).
   - [ ] Eseguire `php artisan test` sulla propria macchina, creare le chiavi reali da `/keys` (numero e proprietari decisi dal CD) e provare una delega e una restituzione.
+
+- [x] **Fase 38: Visibilità delle segnalazioni per ruolo** (modifica piccola, senza implementation plan; versione `1.3.1`)
+  - [x] Le segnalazioni tecniche (problema, funzione scomoda, nuova funzione) le vede e gestisce solo l'Admin; il CD vede solo le domande (e le proprie).
+  - [x] Gate `handle-report`; `Report::canBeHandledBy()`, `scopeHandledBy()`, `handlers()`; avvisi solo a chi gestisce; nota nel modulo di nuova segnalazione.
+  - [x] Test aggiornati e nuovi in `ReportsTest`, README.
+  - [ ] Decisione da confermare: «funzione scomoda» è trattata come tecnica (solo Admin) insieme a problema e nuova funzione.

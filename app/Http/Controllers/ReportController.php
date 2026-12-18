@@ -27,8 +27,9 @@ class ReportController extends Controller
 
         $query = Report::with('author')->withCount('comments')->latest();
 
-        if (! $isStaff) {
-            $query->where('user_id', $user->id);
+        // Admin: tutte; CD: le proprie e le non tecniche; Membro: le proprie
+        if (! $user->hasRole('ADMIN')) {
+            $query->where(fn ($q) => $q->where('user_id', $user->id)->orWhere(fn ($h) => $h->handledBy($user)));
         }
 
         if ($filters['status'] === 'active') {
@@ -73,7 +74,7 @@ class ReportController extends Controller
 
         $report = Report::create($data + ['user_id' => $request->user()->id, 'status' => 'open']);
 
-        Notification::send($this->staffToNotify(), new ReportCreated($report->load('author')));
+        Notification::send($report->handlers()->reject(fn (User $u) => $u->id === $report->user_id), new ReportCreated($report->load('author')));
 
         return redirect()->route('reports.show', $report)->with('success', 'Segnalazione inviata: il CD la leggerà e ti risponderà qui.');
     }
@@ -86,7 +87,7 @@ class ReportController extends Controller
 
         return view('reports.show', [
             'report' => $report,
-            'isStaff' => Gate::allows('manage-reports'),
+            'isStaff' => Gate::allows('handle-report', $report),
             'canComment' => Gate::allows('comment-report', $report),
         ]);
     }
@@ -107,7 +108,7 @@ class ReportController extends Controller
 
     public function updateStatus(Request $request, Report $report): RedirectResponse
     {
-        Gate::authorize('manage-reports');
+        Gate::authorize('handle-report', $report);
 
         $data = $request->validate(['status' => ['required', Rule::in(array_keys(Report::STATUSES))]]);
 
@@ -123,22 +124,14 @@ class ReportController extends Controller
         return redirect()->route('reports.show', $report)->with('success', 'Stato aggiornato: '.$report->statusLabel().'.');
     }
 
-    /** CD e Admin con email verificata (gli altri non riceverebbero la mail). */
-    private function staffToNotify()
-    {
-        return User::role(['ADMIN', 'CD'])->whereNotNull('email_verified_at')->get();
-    }
-
     /**
-     * Se agisce lo staff avvisa l'autore, se agisce l'autore avvisa lo staff; mai chi ha agito.
+     * Se scrive l'autore avvisa chi gestisce la segnalazione, altrimenti avvisa l'autore; mai chi ha agito.
      */
     private function notifyOthers(Report $report, User $actor, ReportActivity $notification): void
     {
-        if ($actor->isStaff()) {
-            $recipients = collect([$report->author])->filter();
-        } else {
-            $recipients = $this->staffToNotify();
-        }
+        $recipients = $report->user_id === $actor->id
+            ? $report->handlers()
+            : collect([$report->author])->filter();
 
         Notification::send($recipients->reject(fn (User $u) => $u->id === $actor->id), $notification);
     }

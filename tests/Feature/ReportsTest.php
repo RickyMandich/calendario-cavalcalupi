@@ -168,19 +168,71 @@ class ReportsTest extends TestCase
         $this->actingAs($cd)->put(route('reports.status', $report), ['status' => 'boh'])->assertSessionHasErrors('status');
     }
 
-    public function test_new_report_notifies_verified_staff_only(): void
+    public function test_new_report_notifies_only_who_handles_it(): void
     {
-        Notification::fake();
         $author = $this->makeUser();
         $cd = $this->makeUser('CD');
         $admin = $this->makeUser('ADMIN');
-        $unverifiedCd = $this->makeUser('CD', ['email_verified_at' => null]);
+        $unverifiedAdmin = $this->makeUser('ADMIN', ['email_verified_at' => null]);
         $member = $this->makeUser();
 
-        $this->actingAs($author)->post(route('reports.store'), $this->payload());
+        // Tecnica (bug): solo gli Admin con email verificata
+        Notification::fake();
+        $this->actingAs($author)->post(route('reports.store'), $this->payload(['type' => 'bug']));
+        Notification::assertSentTo($admin, ReportCreated::class);
+        Notification::assertNotSentTo([$cd, $unverifiedAdmin, $member, $author], ReportCreated::class);
 
+        // Domanda: anche il CD
+        Notification::fake();
+        $this->actingAs($author)->post(route('reports.store'), $this->payload(['type' => 'question']));
         Notification::assertSentTo([$cd, $admin], ReportCreated::class);
-        Notification::assertNotSentTo([$unverifiedCd, $member, $author], ReportCreated::class);
+        Notification::assertNotSentTo([$unverifiedAdmin, $member, $author], ReportCreated::class);
+    }
+
+    public function test_cd_sees_only_questions_while_admin_sees_technical_ones_too(): void
+    {
+        $a = $this->makeUser();
+        $cd = $this->makeUser('CD');
+        $admin = $this->makeUser('ADMIN');
+        $bug = $this->makeReport($a, ['type' => 'bug', 'title' => 'Bug tecnico']);
+        $improvement = $this->makeReport($a, ['type' => 'improvement', 'title' => 'Scomodità tecnica']);
+        $feature = $this->makeReport($a, ['type' => 'feature', 'title' => 'Idea tecnica']);
+        $question = $this->makeReport($a, ['type' => 'question', 'title' => 'Domanda semplice']);
+
+        $this->actingAs($cd)->get(route('reports.index', ['status' => 'all']))
+            ->assertSee('Domanda semplice')->assertDontSee('Bug tecnico')->assertDontSee('Scomodità tecnica')->assertDontSee('Idea tecnica');
+        foreach ([$bug, $improvement, $feature] as $r) {
+            $this->actingAs($cd)->get(route('reports.show', $r))->assertForbidden();
+            $this->actingAs($cd)->post(route('reports.comments.store', $r), ['body' => 'x'])->assertForbidden();
+            $this->actingAs($cd)->put(route('reports.status', $r), ['status' => 'resolved'])->assertForbidden();
+            $this->assertSame('open', $r->fresh()->status);
+        }
+        $this->actingAs($cd)->get(route('reports.show', $question))->assertOk();
+
+        $this->actingAs($admin)->get(route('reports.index', ['status' => 'all']))
+            ->assertSee('Domanda semplice')->assertSee('Bug tecnico')->assertSee('Scomodità tecnica')->assertSee('Idea tecnica');
+        $this->actingAs($admin)->put(route('reports.status', $bug), ['status' => 'in_progress'])->assertRedirect();
+    }
+
+    public function test_cd_still_sees_and_answers_own_technical_report_and_admin_is_notified(): void
+    {
+        Notification::fake();
+        $cd = $this->makeUser('CD');
+        $admin = $this->makeUser('ADMIN');
+        $otherCd = $this->makeUser('CD');
+        $report = $this->makeReport($cd, ['type' => 'bug', 'title' => 'Bug del CD']);
+
+        $this->actingAs($cd)->get(route('reports.index', ['status' => 'all']))->assertSee('Bug del CD');
+        $this->actingAs($cd)->get(route('reports.show', $report))->assertOk()->assertDontSee('Aggiorna stato');
+        $this->actingAs($otherCd)->get(route('reports.show', $report))->assertForbidden();
+
+        $this->actingAs($cd)->post(route('reports.comments.store', $report), ['body' => 'Altro dettaglio'])->assertRedirect();
+        Notification::assertSentTo($admin, ReportActivity::class);
+        Notification::assertNotSentTo([$cd, $otherCd], ReportActivity::class);
+
+        Notification::fake();
+        $this->actingAs($admin)->put(route('reports.status', $report), ['status' => 'resolved'])->assertRedirect();
+        Notification::assertSentTo($cd, ReportActivity::class);
     }
 
     public function test_staff_reply_notifies_author_and_author_reply_notifies_staff(): void

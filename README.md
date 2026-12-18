@@ -331,12 +331,12 @@ Regole da non rompere: il sito non dipende da Telegram (l'invio è sempre in cod
 
 Pagina `/reports` (voce di menu «Segnalazioni» e link «Segnala un problema» nel footer, per ogni utente **loggato**, anche con email non verificata) per scrivere al CD un **problema**, una **funzione scomoda**, una **nuova funzione** o una **domanda** su come funziona il sito. Piano in `implementationPlan-V-segnalazioni.md`.
 
-- **Chi vede cosa**: l'autore vede solo le proprie; CD e Admin (`manage-reports`) vedono tutte, di default quelle «da seguire» (aperte e in lavorazione), con filtri per stato e tipo.
+- **Chi vede cosa**: l'autore vede solo le proprie. Le segnalazioni **tecniche** (`Report::TECHNICAL_TYPES`: problema, funzione scomoda, nuova funzione) le gestisce solo l'**Admin**; le **domande** le gestiscono Admin e CD. Un CD vede quindi le domande e le proprie segnalazioni, non quelle tecniche degli altri. Lo staff vede di default quelle «da seguire» (aperte e in lavorazione), con filtri per stato e tipo.
 - **Stati**: `open` (Aperta), `in_progress` (In lavorazione), `resolved` (Risolta), `rejected` (Non accolta); lo staff li cambia in qualsiasi direzione e `closed_at`/`closed_by` seguono. Su una segnalazione chiusa l'autore non può più scrivere, lo staff sì.
 - **Conversazione**: tabella `report_comments`; autore e staff si scambiano messaggi nella pagina di dettaglio.
-- **Avvisi** (in coda, canale secondo la preferenza personale email/Telegram, `TelegramLink::channelsFor()`): `ReportCreated` a CD/Admin con email verificata alla nuova segnalazione; `ReportActivity` (messaggio o cambio stato) all'autore quando agisce lo staff, allo staff quando scrive l'autore; mai a chi ha agito.
+- **Avvisi** (in coda, canale secondo la preferenza personale email/Telegram, `TelegramLink::channelsFor()`): `ReportCreated` a chi gestisce la segnalazione (`Report::handlers()`: Admin, più CD se è una domanda, con email verificata); `ReportActivity` (messaggio o cambio stato) all'autore quando agisce chi gestisce, a chi gestisce quando scrive l'autore; mai a chi ha agito.
 - **Utente eliminato**: la segnalazione resta (`user_id` → `NULL`, «Utente eliminato»).
-- **Dove**: `App\Http\Controllers\ReportController`, modelli `Report` (costanti `TYPES`/`STATUSES`) e `ReportComment`, Gate `manage-reports`, `view-report`, `comment-report` in `AppServiceProvider`, viste `resources/views/reports/*`. Il campo «pagina interessata» è preriempito dal link del footer (mai per le pagine con token: collegamento Telegram e verifica email).
+- **Dove**: `App\Http\Controllers\ReportController`, modelli `Report` (costanti `TYPES`/`STATUSES`) e `ReportComment`, Gate `manage-reports` (staff, per la voce di elenco), `handle-report`, `view-report`, `comment-report` in `AppServiceProvider`, viste `resources/views/reports/*`. Il campo «pagina interessata» è preriempito dal link del footer (mai per le pagine con token: collegamento Telegram e verifica email).
 - Non incluso (possibile in futuro): comando Telegram, assegnazione a una persona del CD, allegati.
 
 ---
@@ -401,7 +401,7 @@ Task pianificati (`routes/console.php`), eseguiti in produzione dal servizio `wo
 | `manage-groups`, `manage-assemblies`, `manage-users`, `manage-rooms`, `import-calendar`, `manage-reports` | staff (`ADMIN` o `CD`) | pagine `/admin/*`, assemblee ed eventi associativi, gestione delle segnalazioni |
 | `manage-keys` | staff (`ADMIN` o `CD`) | creare, modificare ed eliminare le chiavi |
 | `delegate-key`, `return-key` | staff o proprietario della chiave (la restituzione anche il possessore) | `/keys/{key}/delegate`, `/keys/{key}/return` |
-| `view-report`, `comment-report` | autore della segnalazione o staff (l'autore commenta solo finché è aperta) | `/reports/{report}` |
+| `handle-report`, `view-report`, `comment-report` | `handle-report`: Admin (tutte) o CD (solo domande); `view-report`: autore o chi gestisce; `comment-report`: chi gestisce o l'autore finché è aperta | `/reports/{report}` |
 | `manage-group-sessions` (gruppo) | staff, oppure responsabile di quel gruppo attivo | creare sessioni di un gruppo |
 | `update-session` (evento) | staff, oppure responsabile del gruppo della sessione | modificare, richiedere il cambio giorno |
 | `delete-event` (evento) | staff, oppure responsabile del gruppo della sessione | annullare la sessione / eliminare l'evento |

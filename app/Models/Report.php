@@ -20,6 +20,9 @@ class Report extends Model
         'question' => 'Domanda',
     ];
 
+    /** Tipi tecnici (riguardano il software): li gestiscono solo gli Admin. Le domande le gestisce anche il CD. */
+    public const TECHNICAL_TYPES = ['bug', 'improvement', 'feature'];
+
     /** Spiegazione di una riga per ogni tipo, mostrata nel modulo. */
     public const TYPE_HINTS = [
         'bug' => 'Qualcosa non funziona come dovrebbe.',
@@ -69,6 +72,29 @@ class Report extends Model
         return $this->hasMany(ReportComment::class)->orderBy('created_at')->orderBy('id');
     }
 
+    public function isTechnical(): bool
+    {
+        return in_array($this->type, self::TECHNICAL_TYPES, true);
+    }
+
+    /** Admin: tutte; CD: solo quelle non tecniche (domande); Membro: nessuna (vede solo le proprie). */
+    public function canBeHandledBy(User $user): bool
+    {
+        return $user->hasRole('ADMIN') || ($user->hasRole('CD') && ! $this->isTechnical());
+    }
+
+    /** Segnalazioni che $user può gestire (vedi canBeHandledBy). */
+    public function scopeHandledBy(Builder $query, User $user): Builder
+    {
+        if ($user->hasRole('ADMIN')) {
+            return $query;
+        }
+
+        return $user->hasRole('CD')
+            ? $query->whereNotIn('type', self::TECHNICAL_TYPES)
+            : $query->whereRaw('1 = 0');
+    }
+
     /** Aperta o in lavorazione. */
     public function scopeActive(Builder $query): Builder
     {
@@ -93,6 +119,14 @@ class Report extends Model
     public function statusBadgeClasses(): string
     {
         return self::STATUS_BADGES[$this->status] ?? self::STATUS_BADGES['open'];
+    }
+
+    /** Utenti con email verificata che gestiscono questa segnalazione (Admin, più CD se non è tecnica). */
+    public function handlers()
+    {
+        return User::role($this->isTechnical() ? ['ADMIN'] : ['ADMIN', 'CD'])
+            ->whereNotNull('email_verified_at')
+            ->get();
     }
 
     /** Imposta lo stato tenendo coerenti `closed_at` e `closed_by`. */
