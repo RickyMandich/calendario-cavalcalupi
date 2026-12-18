@@ -288,10 +288,12 @@ Comandi (la lista per `/setcommands` di BotFather): `aiuto`, `collega`, `scolleg
 ### Configurazione (una volta)
 
 1. Su Telegram, da **BotFather**: `/newbot` per creare un bot **dedicato al calendario** (non riusare quello dei deploy). Annotare token e username.
-2. Nel `.env` del server (mai nel repository): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (senza `@`), `TELEGRAM_WEBHOOK_SECRET` (stringa casuale a scelta, `A-Z a-z 0-9 _ -`). Senza token il bot e le notifiche sono spenti e il sito funziona normalmente.
+2. Nel `.env` del server (mai nel repository): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (senza `@`; un'eventuale `@` o spazi attorno vengono comunque tolti da `config/services.php`), `TELEGRAM_WEBHOOK_SECRET` (stringa casuale a scelta, `A-Z a-z 0-9 _ -`). Senza token il bot e le notifiche sono spenti e il sito funziona normalmente.
 3. `php artisan migrate` (il `deploy.sh` lo fa già) e, **dopo il primo deploy**, `docker compose exec app php artisan telegram:set-webhook` (il deploy non lo esegue; serve `APP_URL` in `https://`). `php artisan telegram:set-webhook --info` mostra lo stato, `--delete` rimuove il webhook.
 4. Aggiungere il bot al gruppo dell'associazione. Un amministratore del gruppo Telegram che sia anche CD/Admin sul sito (account collegato) scrive `/imposta_topic` **dentro il topic «presenza»** e preme il pulsante: da quel momento le notifiche vanno lì. Il bot lavora in un solo gruppo e **abbandona** qualsiasi altro gruppo in cui lo aggiungono.
 5. **Sviluppo locale**: niente webhook pubblico, si usa `php artisan telegram:poll` (long polling, stessa logica del webhook; rimuove un eventuale webhook). Con `APP_URL=http://localhost` i pulsanti con link vengono omessi (Telegram rifiuterebbe l'intero messaggio); il testo del link di collegamento resta nel messaggio.
+
+**Se il bot non risponde nel gruppo.** Controllare `storage/logs/laravel.log` (o il log viewer): i comandi indirizzati a uno username diverso (`/cmd@altro`) e i `/settimana` fuori dal topic collegato vengono ignorati e annotati a livello `info`. Con la privacy mode attiva (bot non amministratore) Telegram consegna sempre `/cmd@nomebot`, mentre un comando senza `@` arriva solo se il bot è stato l'ultimo bot a scrivere nel gruppo. Dopo aver modificato il `.env` in produzione: `docker compose restart app`.
 
 Queste notifiche passano dalla coda (`QUEUE_CONNECTION=database`): il servizio `worker` deve essere attivo.
 

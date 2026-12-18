@@ -23,6 +23,7 @@ use App\Telegram\Flows\NewSessionFlow;
 use App\Telegram\Flows\OfferSwapFlow;
 use App\Telegram\Flows\RequestsCommand;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Smista gli aggiornamenti di Telegram (webhook o polling) ai comandi.
@@ -128,6 +129,13 @@ class BotHandler
         // Comando indirizzato a un altro bot presente nel gruppo (/cmd@altro_bot): non è per noi.
         $botName = config('services.telegram.bot_username');
         if (! empty($m[2]) && filled($botName) && strcasecmp($m[2], $botName) !== 0) {
+            // Si scrive nel log: con TELEGRAM_BOT_USERNAME sbagliato il bot sembrerebbe muto senza motivo.
+            Log::info('Telegram: comando ignorato perché indirizzato a un altro bot.', [
+                'command' => $m[1],
+                'addressed_to' => $m[2],
+                'configured_username' => $botName,
+            ]);
+
             return;
         }
 

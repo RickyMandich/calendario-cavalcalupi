@@ -32,7 +32,8 @@ return [
     // Token e segreto stanno solo nel .env del server, mai nel repository.
     'telegram' => [
         'token' => env('TELEGRAM_BOT_TOKEN'),
-        'bot_username' => env('TELEGRAM_BOT_USERNAME'),
+        // Senza «@» né spazi: serve a riconoscere /comando@nomebot e a costruire i link t.me.
+        'bot_username' => trim((string) env('TELEGRAM_BOT_USERNAME'), " \t\n\r@") ?: null,
         'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
     ],
 

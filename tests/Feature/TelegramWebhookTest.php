@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\Concerns\CreatesRooms;
 use Tests\Concerns\FakesTelegram;
 use Tests\TestCase;
@@ -100,6 +101,43 @@ class TelegramWebhookTest extends TestCase
 
         $this->webhook($this->privateMessage(555, '/aiuto@cavalcalupi_bot'))->assertOk();
         $this->assertCount(1, $this->telegramCalls('sendMessage'));
+    }
+
+    public function test_group_commands_with_the_bot_username_are_handled_ignoring_case(): void
+    {
+        $this->setTopic(-1001, 77);
+
+        $this->webhook($this->groupMessage(1, '/aiuto@Cavalcalupi_Bot'))->assertOk();
+        $this->webhook($this->groupMessage(1, '/settimana@cavalcalupi_bot'))->assertOk();
+
+        $this->assertCount(2, $this->telegramCalls('sendMessage'));
+    }
+
+    public function test_a_command_for_another_bot_is_logged(): void
+    {
+        Log::spy();
+
+        $this->webhook($this->privateMessage(555, '/aiuto@un_altro_bot'))->assertOk();
+
+        Log::shouldHaveReceived('info')->once();
+    }
+
+    public function test_the_configured_username_is_cleaned_from_at_sign_and_spaces(): void
+    {
+        $previous = $_SERVER['TELEGRAM_BOT_USERNAME'] ?? null;
+
+        try {
+            foreach (['@cavalcalupi_bot' => 'cavalcalupi_bot', '  cavalcalupi_bot ' => 'cavalcalupi_bot', '@' => null] as $raw => $expected) {
+                $_SERVER['TELEGRAM_BOT_USERNAME'] = $raw;
+                $this->assertSame($expected, (require config_path('services.php'))['telegram']['bot_username']);
+            }
+        } finally {
+            if ($previous === null) {
+                unset($_SERVER['TELEGRAM_BOT_USERNAME']);
+            } else {
+                $_SERVER['TELEGRAM_BOT_USERNAME'] = $previous;
+            }
+        }
     }
 
     public function test_messages_from_bots_are_ignored(): void

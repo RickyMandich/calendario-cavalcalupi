@@ -5,6 +5,7 @@ namespace App\Telegram\Commands;
 use App\Services\Telegram\TelegramNotifier;
 use App\Services\Telegram\WeekSchedule;
 use App\Telegram\Context;
+use Illuminate\Support\Facades\Log;
 
 /**
  * /settimana: sessioni, assemblee ed eventi della settimana corrente (lunedì-domenica).
@@ -20,6 +21,13 @@ class WeekCommand
     public function handle(Context $ctx, string $args = ''): void
     {
         if ($ctx->isGroup() && ! $this->inLinkedTopic($ctx)) {
+            // Nel gruppo si tace di proposito; il log serve a capire perché.
+            Log::info('Telegram: /settimana ignorato fuori dal topic collegato.', [
+                'chat_id' => $ctx->chatId,
+                'thread_id' => $ctx->threadId,
+                'target' => $this->notifier->target(),
+            ]);
+
             return;
         }
 
