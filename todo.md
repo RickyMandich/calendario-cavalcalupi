@@ -290,3 +290,8 @@
   - [x] Gate `handle-report`; `Report::canBeHandledBy()`, `scopeHandledBy()`, `handlers()`; avvisi solo a chi gestisce; nota nel modulo di nuova segnalazione.
   - [x] Test aggiornati e nuovi in `ReportsTest`, README.
   - [ ] Decisione da confermare: «funzione scomoda» è trattata come tecnica (solo Admin) insieme a problema e nuova funzione.
+
+- [x] **Fase 39: Pulsanti delle nuove pagine nel bot** (modifica piccola, senza implementation plan; versione `1.3.2`)
+  - [x] `/profilo` mostra anche «Segnalazioni» e «Chiavi dell'associazione» (per tutti gli utenti collegati).
+  - [x] `TelegramStaffCommandsTest` e README aggiornati.
+  - [ ] Verificare con l'utente se mancano pulsanti anche altrove (menu del sito, altre pagine).

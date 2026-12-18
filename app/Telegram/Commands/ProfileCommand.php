@@ -15,7 +15,11 @@ class ProfileCommand
     {
         $user = $ctx->user;
 
-        $links = ['Il mio profilo' => route('profile.edit')];
+        $links = [
+            'Il mio profilo' => route('profile.edit'),
+            'Segnalazioni' => route('reports.index'),
+            'Chiavi dell\'associazione' => route('keys.index'),
+        ];
 
         if ($user->isStaff()) {
             $links += [
