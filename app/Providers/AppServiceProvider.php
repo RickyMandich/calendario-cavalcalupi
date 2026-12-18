@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\AssociationKey;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Report;
@@ -48,6 +49,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-rooms', fn (User $user) => $user->isStaff());
         Gate::define('import-calendar', fn (User $user) => $user->isStaff());
         Gate::define('manage-reports', fn (User $user) => $user->isStaff());
+
+        // Chiavi dell'associazione: il CD le gestisce; presta il proprietario; restituisce proprietario o possessore
+        Gate::define('manage-keys', fn (User $user) => $user->isStaff());
+        Gate::define('delegate-key', fn (User $user, AssociationKey $key) => $user->isStaff() || $key->owner_id === $user->id);
+        Gate::define('return-key', fn (User $user, AssociationKey $key) => $user->isStaff()
+            || $key->owner_id === $user->id
+            || $key->holder_id === $user->id);
 
         // Segnalazioni: le vede chi le ha scritte e lo staff; si risponde finché sono aperte (lo staff sempre)
         Gate::define('view-report', fn (User $user, Report $report) => $user->isStaff() || $report->user_id === $user->id);

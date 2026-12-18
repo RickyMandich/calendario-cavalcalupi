@@ -275,12 +275,12 @@
   - [x] Test `ReportsTest` (14 test), README, versione. Suite completa: 312 test verdi (2026-12-18).
   - [ ] Eseguire `php artisan test` sulla propria macchina e provare nel browser (creare una segnalazione da Membro, rispondere da CD, controllare email/Telegram con il worker attivo).
 
-- [ ] **Fase 37: Tracciatore delle chiavi dell'associazione** (piano in `implementationPlan-chiavi.md`; dopo le segnalazioni)
+- [x] **Fase 37: Tracciatore delle chiavi dell'associazione** (`implementationPlan-V-chiavi.md`; versione `1.3.0`)
   - [x] Piano scritto (2026-12-18).
-  - [ ] Migrazione `association_keys` e `association_key_logs`, modelli.
-  - [ ] Gate `manage-keys`, `delegate-key`, `return-key`.
-  - [ ] `AssociationKeyController` e rotte; protezione di `UserController` (niente declassamento/eliminazione dei proprietari di chiavi).
-  - [ ] Notifica `KeyDelegated`.
-  - [ ] Viste `keys/*` e voce di menu «Chiavi».
-  - [ ] Test `AssociationKeysTest`, README, versione.
-  - [ ] Eseguire `php artisan test` sulla propria macchina, creare le chiavi reali e provare una delega.
+  - [x] Migrazione `association_keys` e `association_key_logs`, modelli `AssociationKey` e `AssociationKeyLog`.
+  - [x] Gate `manage-keys`, `delegate-key`, `return-key`.
+  - [x] `AssociationKeyController` e rotte; protezione di `UserController` (niente declassamento/eliminazione dei proprietari di chiavi; chiavi in prestito restituite se il possessore viene eliminato).
+  - [x] Notifica `KeyDelegated`.
+  - [x] Viste `keys/index` e voce di menu «Chiavi».
+  - [x] Test `AssociationKeysTest` (16 test), README, versione. Suite completa: 328 test verdi (2026-12-18).
+  - [ ] Eseguire `php artisan test` sulla propria macchina, creare le chiavi reali da `/keys` (numero e proprietari decisi dal CD) e provare una delega e una restituzione.
