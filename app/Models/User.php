@@ -104,6 +104,22 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Chiavi dell'associazione di cui l'utente è proprietario (solo membri del CD).
+     */
+    public function ownedKeys(): HasMany
+    {
+        return $this->hasMany(AssociationKey::class, 'owner_id');
+    }
+
+    /**
+     * Chiavi che l'utente ha in prestito (delegate a lui dal proprietario).
+     */
+    public function heldKeys(): HasMany
+    {
+        return $this->hasMany(AssociationKey::class, 'holder_id');
+    }
+
+    /**
      * Segnalazioni scritte da questo utente.
      */
     public function reports(): HasMany

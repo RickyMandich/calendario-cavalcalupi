@@ -39,6 +39,10 @@
         📨 Segnalazioni
     </a>
 
+    <a href="{{ route('keys.index') }}" class="{{ $link(request()->routeIs('keys.*')) }}">
+        🔑 Chiavi
+    </a>
+
     @can('manage-users')
         <a href="{{ route('admin.users.index') }}" class="{{ $link(request()->routeIs('admin.users.*')) }}">
             👤 Utenti
