@@ -8,6 +8,7 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\IcsCalendarController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\SessionSwapController;
 use App\Http\Controllers\TelegramLinkController;
@@ -85,6 +86,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/swap-requests', [SessionSwapController::class, 'index'])->name('swap-requests.index');
     Route::post('/events/{event}/swap-requests', [SessionSwapController::class, 'store'])->name('swap-requests.store');
     Route::delete('/swap-requests/{swapRequest}', [SessionSwapController::class, 'destroy'])->name('swap-requests.destroy');
+
+    // Segnalazioni e richieste al CD (ogni utente loggato; l'autore vede le sue, il CD tutte)
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/create', [ReportController::class, 'create'])->name('reports.create');
+    Route::post('/reports', [ReportController::class, 'store'])->middleware('throttle:10,1')->name('reports.store');
+    Route::get('/reports/{report}', [ReportController::class, 'show'])->name('reports.show');
+    Route::post('/reports/{report}/comments', [ReportController::class, 'storeComment'])->middleware('throttle:20,1')->name('reports.comments.store');
+    Route::put('/reports/{report}/status', [ReportController::class, 'updateStatus'])->name('reports.status');
 
     // Admin Group Management (CD & ADMIN)
     Route::prefix('admin')->name('admin.')->middleware('can:manage-groups')->group(function () {

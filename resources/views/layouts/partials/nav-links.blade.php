@@ -35,6 +35,10 @@
         🔁 Scambi
     </a>
 
+    <a href="{{ route('reports.index') }}" class="{{ $link(request()->routeIs('reports.*')) }}">
+        📨 Segnalazioni
+    </a>
+
     @can('manage-users')
         <a href="{{ route('admin.users.index') }}" class="{{ $link(request()->routeIs('admin.users.*')) }}">
             👤 Utenti

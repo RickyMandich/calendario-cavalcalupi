@@ -104,6 +104,14 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Segnalazioni scritte da questo utente.
+     */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class);
+    }
+
+    /**
      * Event logs performed by this user.
      */
     public function eventLogs(): HasMany

@@ -235,6 +235,7 @@ Test inclusi:
 - `NavigationTest`: menu a comparsa mobile (`#nav-toggle` / `#mobile-menu`), link per ruolo, logo e favicon dai file generati dal build.
 - `CalendarImportTest`: import del foglio mensile (richiede `phpoffice/phpspreadsheet`).
 - `ProfileTest`: pagina profilo (nome, email con password attuale e verifica, password, rigenerazione del token ICS).
+- `ReportsTest`: segnalazioni (creazione, visibilità autore/staff, filtri, messaggi, cambio stato, notifiche, autore eliminato).
 - `UserManagementActionsTest`: conferma manuale dell'email, reinvio della mail di conferma, eliminazione utenti (eventi/log conservati, scambi pendenti annullati).
 - Bot Telegram (`tests/Feature/Telegram*Test.php`, helper `Tests\Concerns\FakesTelegram`): `TelegramWebhookTest` (segreto, duplicati, gruppi non autorizzati, ambito dei comandi), `TelegramLinkingTest` (collegamento da bot e da Profilo, token, conflitti, scollegamento), `TelegramSetTopicTest` (chi può impostare il topic), `TelegramNotificationsTest` (messaggi nel gruppo, scambio = un solo messaggio, rollback, topic mancante o cancellato, import), `TelegramWeekCommandTest` (`/settimana`), `TelegramSessionCommandsTest` (comandi a passi e «Offri scambio»), `TelegramStaffCommandsTest` (`/assemblea`, `/evento`, `/profilo`, canale delle notifiche personali).
 
@@ -246,7 +247,7 @@ Nota: con Docker i comandi artisan vanno eseguiti nel container (`docker compose
 
 ---
 
-## 🧩 Funzionalità aggiunte (fasi 14-33)
+## 🧩 Funzionalità aggiunte (fasi 14-33; per le fasi successive vedi le sezioni dedicate)
 
 - **Registrazione e quick-login**: la registrazione pubblica crea solo `Membro` senza gruppi; il quick-login esiste solo con `APP_ENV=local`; login/registrazione hanno throttle. `DemoSeeder` (utenti, gruppo e stanze demo) gira solo in locale; in produzione usare `php artisan db:seed --class=RoleSeeder --force` e `php artisan app:make-admin <email>` per il primo Admin.
 - **Ruoli** (`/admin/users`): Admin e CD hanno gli stessi poteri (`User::isStaff()`); l'Admin ha in più il Log Viewer. L'ultimo Admin non può essere declassato.
@@ -325,6 +326,20 @@ Regole da non rompere: il sito non dipende da Telegram (l'invio è sempre in cod
 
 ---
 
+## 📨 Segnalazioni
+
+Pagina `/reports` (voce di menu «Segnalazioni» e link «Segnala un problema» nel footer, per ogni utente **loggato**, anche con email non verificata) per scrivere al CD un **problema**, una **funzione scomoda**, una **nuova funzione** o una **domanda** su come funziona il sito. Piano in `implementationPlan-V-segnalazioni.md`.
+
+- **Chi vede cosa**: l'autore vede solo le proprie; CD e Admin (`manage-reports`) vedono tutte, di default quelle «da seguire» (aperte e in lavorazione), con filtri per stato e tipo.
+- **Stati**: `open` (Aperta), `in_progress` (In lavorazione), `resolved` (Risolta), `rejected` (Non accolta); lo staff li cambia in qualsiasi direzione e `closed_at`/`closed_by` seguono. Su una segnalazione chiusa l'autore non può più scrivere, lo staff sì.
+- **Conversazione**: tabella `report_comments`; autore e staff si scambiano messaggi nella pagina di dettaglio.
+- **Avvisi** (in coda, canale secondo la preferenza personale email/Telegram, `TelegramLink::channelsFor()`): `ReportCreated` a CD/Admin con email verificata alla nuova segnalazione; `ReportActivity` (messaggio o cambio stato) all'autore quando agisce lo staff, allo staff quando scrive l'autore; mai a chi ha agito.
+- **Utente eliminato**: la segnalazione resta (`user_id` → `NULL`, «Utente eliminato»).
+- **Dove**: `App\Http\Controllers\ReportController`, modelli `Report` (costanti `TYPES`/`STATUSES`) e `ReportComment`, Gate `manage-reports`, `view-report`, `comment-report` in `AppServiceProvider`, viste `resources/views/reports/*`. Il campo «pagina interessata» è preriempito dal link del footer (mai per le pagine con token: collegamento Telegram e verifica email).
+- Non incluso (possibile in futuro): comando Telegram, assegnazione a una persona del CD, allegati.
+
+---
+
 ## ⏰ Scheduler
 Per testare il ciclo di disattivazione gruppi da riga di comando:
 ```bash
@@ -353,8 +368,8 @@ Task pianificati (`routes/console.php`), eseguiti in produzione dal servizio `wo
 | Controller | `app/Http/Controllers/` | `AuthController` (login, registrazione, quick-login locale), `CalendarController` (pagina, feed FullCalendar, disponibilità), `EventController`, `GroupController`, `RoomController`, `UserController`, `ProfileController`, `EmailVerificationController`, `SessionSwapController`, `CalendarImportController`, `IcsCalendarController` |
 | Azioni condivise | `app/Actions/` | creazione, modifica e annullamento eventi (sito e bot) |
 | Regole di dominio | `app/Services/` | `CalendarScheduler` (capienza, stanze, assemblee e lock: lo usano form, cambio giorno/scambi e import), `SessionSwapService` (cambio giorno, scambi, richieste in attesa), `CalendarImport/*` (parser del foglio + servizio anteprima/commit) |
-| Modelli | `app/Models/` | `User`, `Group` (pivot `group_user` con `can_manage_sessions`), `Event`, `EventLog`, `Room` + `RoomWeekday`, `SessionSwapRequest` |
-| Effetti collaterali | `app/Observers/EventObserver.php`, `app/Notifications/` | log delle modifiche e annullamento delle richieste obsolete; email `SessionSwapped` e `SessionMoved` |
+| Modelli | `app/Models/` | `User`, `Group` (pivot `group_user` con `can_manage_sessions`), `Event`, `EventLog`, `Room` + `RoomWeekday`, `SessionSwapRequest`, `Report` + `ReportComment` |
+| Effetti collaterali | `app/Observers/EventObserver.php`, `app/Notifications/` | log delle modifiche e annullamento delle richieste obsolete; email `SessionSwapped` e `SessionMoved`; `ReportCreated` e `ReportActivity` per le segnalazioni |
 | Eccezioni | `app/Exceptions/SchedulingException.php` | violazione di una regola del calendario (porta `field` e `reason`) |
 | Comandi | `app/Console/Commands/` | `app:deactivate-groups`, `app:make-admin {email}`, `telegram:set-webhook`, `telegram:poll` |
 | Bot Telegram | `app/Telegram/`, `app/Services/Telegram/`, `app/Jobs/SendTelegramMessage.php` | vedi «Bot Telegram» |
@@ -368,7 +383,8 @@ Task pianificati (`routes/console.php`), eseguiti in produzione dal servizio `wo
 | Gate | Chi passa | Usato per |
 |---|---|---|
 | `viewLogViewer` | solo `ADMIN` | `/log-viewer` |
-| `manage-groups`, `manage-assemblies`, `manage-users`, `manage-rooms`, `import-calendar` | staff (`ADMIN` o `CD`) | pagine `/admin/*`, assemblee ed eventi associativi |
+| `manage-groups`, `manage-assemblies`, `manage-users`, `manage-rooms`, `import-calendar`, `manage-reports` | staff (`ADMIN` o `CD`) | pagine `/admin/*`, assemblee ed eventi associativi, gestione delle segnalazioni |
+| `view-report`, `comment-report` | autore della segnalazione o staff (l'autore commenta solo finché è aperta) | `/reports/{report}` |
 | `manage-group-sessions` (gruppo) | staff, oppure responsabile di quel gruppo attivo | creare sessioni di un gruppo |
 | `update-session` (evento) | staff, oppure responsabile del gruppo della sessione | modificare, richiedere il cambio giorno |
 | `delete-event` (evento) | staff, oppure responsabile del gruppo della sessione | annullare la sessione / eliminare l'evento |

@@ -223,6 +223,9 @@
     <!-- Footer -->
     <footer class="site-footer py-6 text-center text-xs">
         <p>Associazione Cavalcalupi &bull; Sistema Calendario & Feed ICS &bull; {{ date('Y') }} &bull; Versione {{ config('app.version') }}</p>
+        @auth
+            <p class="mt-1"><a href="{{ route('reports.create', array_filter(['type' => 'bug', 'page' => request()->routeIs('telegram.link.*', 'verification.verify') ? null : url()->current()])) }}" class="underline hover:no-underline">Segnala un problema</a></p>
+        @endauth
     </footer>
 
     <!-- Bladewind UI Scripts -->

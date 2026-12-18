@@ -265,15 +265,15 @@
   - [x] Rilasciato; logo confermato a posto dall'utente (2026-12-05).
   - [x] **Sicurezza**: `deploy.sh` sul server ha ancora il token Telegram in chiaro, ed è stato di nuovo incollato in chat (2026-12-05). Rigenerarlo (`/revoke`) e leggerlo da un file non versionato.
 
-- [ ] **Fase 36: Segnalazioni / richieste** (piano in `implementationPlan-segnalazioni.md`)
+- [x] **Fase 36: Segnalazioni / richieste** (`implementationPlan-V-segnalazioni.md`; versione `1.2.0`)
   - [x] Piano scritto (2026-12-18).
-  - [ ] Migrazione `reports` e `report_comments`, modelli `Report` e `ReportComment`.
-  - [ ] Gate `manage-reports`, `view-report`, `comment-report`.
-  - [ ] `ReportController` (elenco con filtri, nuova, dettaglio, messaggi, cambio stato) e rotte.
-  - [ ] Notifiche `ReportCreated` e `ReportActivity` (email/Telegram secondo preferenza).
-  - [ ] Viste `reports/*`, voce di menu «Segnalazioni» e link «Segnala un problema» nel footer.
-  - [ ] Test `ReportsTest`, README, versione.
-  - [ ] Eseguire `php artisan test` sulla propria macchina e provare nel browser.
+  - [x] Migrazione `reports` e `report_comments`, modelli `Report` e `ReportComment`.
+  - [x] Gate `manage-reports`, `view-report`, `comment-report`.
+  - [x] `ReportController` (elenco con filtri, nuova, dettaglio, messaggi, cambio stato) e rotte.
+  - [x] Notifiche `ReportCreated` e `ReportActivity` (email/Telegram secondo preferenza).
+  - [x] Viste `reports/*`, voce di menu «Segnalazioni» e link «Segnala un problema» nel footer.
+  - [x] Test `ReportsTest` (14 test), README, versione. Suite completa: 312 test verdi (2026-12-18).
+  - [ ] Eseguire `php artisan test` sulla propria macchina e provare nel browser (creare una segnalazione da Membro, rispondere da CD, controllare email/Telegram con il worker attivo).
 
 - [ ] **Fase 37: Tracciatore delle chiavi dell'associazione** (piano in `implementationPlan-chiavi.md`; dopo le segnalazioni)
   - [x] Piano scritto (2026-12-18).
