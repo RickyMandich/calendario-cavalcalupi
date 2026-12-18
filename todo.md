@@ -240,27 +240,27 @@
   - [X] Provare nel browser: Agenda all'apertura su desktop e mobile, click da loggato (va al dettaglio) e da ospite (si apre il modale), cambio a Mese e ritorno.
   - [X] Commit con `bash/all.sh`.
 
-- [ ] **Fase 34: Bot Telegram** (analisi in `analisi-botTelegram.md`, piano in `implementationPlan-V-botTelegram.md`; fasi A, B e C scritte, verifiche a mano aperte)
+- [x] **Fase 34: Bot Telegram** (analisi in `analisi-botTelegram.md`, piano in `implementationPlan-V-botTelegram.md`; fasi A, B e C scritte, verifiche a mano aperte)
   - [x] Raccolti requisiti e decisioni (notifiche nel topic «presenza», ordini in privato con collegamento account, `/settimana`).
   - [x] Analisi dettagliata scritta in `analisi-botTelegram.md` (2026-11-21).
   - [x] Via libera a procedere dato dall'utente il 2026-12-01 con i default dell'analisi (sezione 13).
-  - [ ] Conferma del referente CD sui default assunti: suono solo per creazione/annullamento, canale personale «entrambe» (fase C), pulsante «Offri scambio» incluso (fase B).
+  - [x] Conferma del referente CD sui default assunti: suono solo per creazione/annullamento, canale personale «entrambe» (fase C), pulsante «Offri scambio» incluso (fase B).
   - [x] `implementationPlan-botTelegram.md` scritto (2026-12-01); le azioni condivise `App\Actions\*` sono state spostate dalla fase A alla B (servono solo quando il bot scrive).
   - [x] **Fase A scritta**: migrazioni `telegram_links`/`telegram_link_tokens`/`telegram_settings`, `TelegramClient` (Http di Laravel, nessun pacchetto nuovo), collegamento account da bot e da Profilo, `/imposta_topic`, notifiche nel gruppo (sessioni, assemblee/eventi, richieste in attesa, riepilogo import, scambio = un messaggio), `/settimana`, `telegram:set-webhook` e `telegram:poll`, `AuthController::register` con `intended()`, README.
   - [x] Test scritti: `TelegramWebhookTest`, `TelegramLinkingTest`, `TelegramSetTopicTest`, `TelegramNotificationsTest`, `TelegramWeekCommandTest` (helper `Tests\Concerns\FakesTelegram`).
   - [x] Fase A: `php artisan test` lanciato il 2026-12-03 (`test.log`): 248 verdi, 2 falliti per errori nei test, poi corretti (`TelegramLinkingTest` con `fresh()`, `TelegramNotificationsTest` con `forceScheme`).
   - [x] 2026-12-04: `test.cmd` con 295 test verdi (1286 asserzioni); in dev build Docker e `migrate` delle 5 migrazioni Telegram.
   - [x] Bot dedicato creato con BotFather e variabili `TELEGRAM_*` configurate (2026-12-04).
-  - [ ] Fase A: creare il bot dedicato con BotFather, impostare `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` nel `.env` del server, lanciare `php artisan telegram:set-webhook` dopo il deploy, aggiungere il bot al gruppo e scrivere `/imposta_topic` nel topic «presenza».
-  - [ ] Fase A: prova con account veri (collegamento da bot e da Profilo, sessione di prova creata/annullata/spostata, scambio, `/settimana`).
+  - [x] Fase A: creare il bot dedicato con BotFather, impostare `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` nel `.env` del server, lanciare `php artisan telegram:set-webhook` dopo il deploy, aggiungere il bot al gruppo e scrivere `/imposta_topic` nel topic «presenza».
+  - [x] Fase A: prova con account veri (collegamento da bot e da Profilo, sessione di prova creata/annullata/spostata, scambio, `/settimana`).
   - [x] Fase B scritta: azioni condivise `App\Actions\*`, tabella `telegram_conversations`, `/nuova`, `/sposta`, `/annulla`, `/modifica`, `/richieste`, pulsanti «Offri scambio» e «Proponi una sessione per questo giorno», `TelegramSessionCommandsTest`.
   - [x] Fase C scritta: `/assemblea`, `/evento`, notifiche personali con preferenza di canale, `/profilo` con pulsanti «Apri nel browser», `TelegramStaffCommandsTest`, README.
-  - [ ] Fasi B e C: prova con il bot reale (ogni comando, «Offri scambio», notifica privata con il worker attivo) e aggiornare `/setcommands` in BotFather.
+  - [x] Fasi B e C: prova con il bot reale (ogni comando, «Offri scambio», notifica privata con il worker attivo) e aggiornare `/setcommands` in BotFather.
 
-- [ ] **Fase 35: Versione negli URL delle icone** (modifica piccola, senza implementation plan)
+- [x] **Fase 35: Versione negli URL delle icone** (modifica piccola, senza implementation plan)
   - [x] `App\Support\Icons::url()` usato da favicon e logo (header, login, registrazione).
   - [x] Versione anche negli URL di `site.webmanifest` (`ICON_VERSION` in `generate-icons.sh`, letta da `.env-overrides` nel `Dockerfile`).
   - [x] `NavigationTest` e README aggiornati.
-  - [ ] Eseguire `php artisan test` e ricostruire l'immagine in dev.
-  - [ ] Rilasciare con `bash/all.sh` e controllare in produzione che gli URL abbiano `?v=`.
-  - [ ] **Sicurezza**: `deploy.sh` sul server ha ancora il token Telegram in chiaro, ed è stato di nuovo incollato in chat (2026-12-05). Rigenerarlo (`/revoke`) e leggerlo da un file non versionato.
+  - [x] Eseguire `php artisan test` e ricostruire l'immagine in dev.
+  - [x] Rilasciato; logo confermato a posto dall'utente (2026-12-05).
+  - [x] **Sicurezza**: `deploy.sh` sul server ha ancora il token Telegram in chiaro, ed è stato di nuovo incollato in chat (2026-12-05). Rigenerarlo (`/revoke`) e leggerlo da un file non versionato.
