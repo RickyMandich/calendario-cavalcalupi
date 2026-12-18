@@ -264,3 +264,23 @@
   - [x] Eseguire `php artisan test` e ricostruire l'immagine in dev.
   - [x] Rilasciato; logo confermato a posto dall'utente (2026-12-05).
   - [x] **Sicurezza**: `deploy.sh` sul server ha ancora il token Telegram in chiaro, ed è stato di nuovo incollato in chat (2026-12-05). Rigenerarlo (`/revoke`) e leggerlo da un file non versionato.
+
+- [ ] **Fase 36: Segnalazioni / richieste** (piano in `implementationPlan-segnalazioni.md`)
+  - [x] Piano scritto (2026-12-18).
+  - [ ] Migrazione `reports` e `report_comments`, modelli `Report` e `ReportComment`.
+  - [ ] Gate `manage-reports`, `view-report`, `comment-report`.
+  - [ ] `ReportController` (elenco con filtri, nuova, dettaglio, messaggi, cambio stato) e rotte.
+  - [ ] Notifiche `ReportCreated` e `ReportActivity` (email/Telegram secondo preferenza).
+  - [ ] Viste `reports/*`, voce di menu «Segnalazioni» e link «Segnala un problema» nel footer.
+  - [ ] Test `ReportsTest`, README, versione.
+  - [ ] Eseguire `php artisan test` sulla propria macchina e provare nel browser.
+
+- [ ] **Fase 37: Tracciatore delle chiavi dell'associazione** (piano in `implementationPlan-chiavi.md`; dopo le segnalazioni)
+  - [x] Piano scritto (2026-12-18).
+  - [ ] Migrazione `association_keys` e `association_key_logs`, modelli.
+  - [ ] Gate `manage-keys`, `delegate-key`, `return-key`.
+  - [ ] `AssociationKeyController` e rotte; protezione di `UserController` (niente declassamento/eliminazione dei proprietari di chiavi).
+  - [ ] Notifica `KeyDelegated`.
+  - [ ] Viste `keys/*` e voce di menu «Chiavi».
+  - [ ] Test `AssociationKeysTest`, README, versione.
+  - [ ] Eseguire `php artisan test` sulla propria macchina, creare le chiavi reali e provare una delega.
