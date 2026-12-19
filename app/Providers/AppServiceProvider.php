@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Models\AssociationKey;
+use App\Models\KeyBunch;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Report;
@@ -50,12 +50,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('import-calendar', fn (User $user) => $user->isStaff());
         Gate::define('manage-reports', fn (User $user) => $user->isStaff());
 
-        // Chiavi dell'associazione: il CD le gestisce; presta il proprietario; restituisce proprietario o possessore
-        Gate::define('manage-keys', fn (User $user) => $user->isStaff());
-        Gate::define('delegate-key', fn (User $user, AssociationKey $key) => $user->isStaff() || $key->owner_id === $user->id);
-        Gate::define('return-key', fn (User $user, AssociationKey $key) => $user->isStaff()
-            || $key->owner_id === $user->id
-            || $key->holder_id === $user->id);
+        // Mazzi di chiavi della sede: il CD li gestisce; presta il proprietario; restituisce proprietario o possessore
+        Gate::define('manage-key-bunches', fn (User $user) => $user->isStaff());
+        Gate::define('delegate-key-bunch', fn (User $user, KeyBunch $bunch) => $user->isStaff() || $bunch->owner_id === $user->id);
+        Gate::define('return-key-bunch', fn (User $user, KeyBunch $bunch) => $user->isStaff()
+            || $bunch->owner_id === $user->id
+            || $bunch->holder_id === $user->id);
 
         // Segnalazioni: le gestisce l'Admin (tutte) o il CD (solo le non tecniche, cioè le domande);
         // le vede anche chi le ha scritte, che risponde finché sono aperte

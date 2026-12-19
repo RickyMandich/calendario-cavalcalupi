@@ -18,7 +18,7 @@ class ProfileCommand
         $links = [
             'Il mio profilo' => route('profile.edit'),
             'Segnalazioni' => route('reports.index'),
-            'Chiavi dell\'associazione' => route('keys.index'),
+            'Mazzi di chiavi' => route('key-bunches.index'),
         ];
 
         if ($user->isStaff()) {

@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\AssociationKeyController;
+use App\Http\Controllers\KeyBunchController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CalendarImportController;
@@ -96,13 +96,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/reports/{report}/comments', [ReportController::class, 'storeComment'])->middleware('throttle:20,1')->name('reports.comments.store');
     Route::put('/reports/{report}/status', [ReportController::class, 'updateStatus'])->name('reports.status');
 
-    // Chiavi dell'associazione (le vede ogni utente loggato; le gestisce il CD)
-    Route::get('/keys', [AssociationKeyController::class, 'index'])->name('keys.index');
-    Route::post('/keys', [AssociationKeyController::class, 'store'])->name('keys.store');
-    Route::put('/keys/{key}', [AssociationKeyController::class, 'update'])->name('keys.update');
-    Route::delete('/keys/{key}', [AssociationKeyController::class, 'destroy'])->name('keys.destroy');
-    Route::post('/keys/{key}/delegate', [AssociationKeyController::class, 'delegate'])->name('keys.delegate');
-    Route::post('/keys/{key}/return', [AssociationKeyController::class, 'return'])->name('keys.return');
+    // Mazzi di chiavi della sede (li vede ogni utente loggato; li gestisce il CD)
+    Route::get('/key-bunches', [KeyBunchController::class, 'index'])->name('key-bunches.index');
+    Route::post('/key-bunches', [KeyBunchController::class, 'store'])->name('key-bunches.store');
+    Route::put('/key-bunches/{bunch}', [KeyBunchController::class, 'update'])->name('key-bunches.update');
+    Route::delete('/key-bunches/{bunch}', [KeyBunchController::class, 'destroy'])->name('key-bunches.destroy');
+    Route::post('/key-bunches/{bunch}/delegate', [KeyBunchController::class, 'delegate'])->name('key-bunches.delegate');
+    Route::post('/key-bunches/{bunch}/return', [KeyBunchController::class, 'return'])->name('key-bunches.return');
 
     // Admin Group Management (CD & ADMIN)
     Route::prefix('admin')->name('admin.')->middleware('can:manage-groups')->group(function () {

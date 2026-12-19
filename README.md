@@ -235,7 +235,7 @@ Test inclusi:
 - `NavigationTest`: menu a comparsa mobile (`#nav-toggle` / `#mobile-menu`), link per ruolo, logo e favicon dai file generati dal build.
 - `CalendarImportTest`: import del foglio mensile (richiede `phpoffice/phpspreadsheet`).
 - `ProfileTest`: pagina profilo (nome, email con password attuale e verifica, password, rigenerazione del token ICS).
-- `AssociationKeysTest`: chiavi dell'associazione (permessi, proprietario del CD, delega a utente o persona esterna, restituzione, storico, ritardo, protezione di `UserController`).
+- `KeyBunchesTest`: mazzi di chiavi (aggiunta multipla e numerazione automatica, permessi, proprietario del CD, delega a utente o persona esterna, restituzione, storico, ritardo, protezione di `UserController`).
 - `ReportsTest`: segnalazioni (creazione, visibilità autore/staff, filtri, messaggi, cambio stato, notifiche, autore eliminato).
 - `UserManagementActionsTest`: conferma manuale dell'email, reinvio della mail di conferma, eliminazione utenti (eventi/log conservati, scambi pendenti annullati).
 - Bot Telegram (`tests/Feature/Telegram*Test.php`, helper `Tests\Concerns\FakesTelegram`): `TelegramWebhookTest` (segreto, duplicati, gruppi non autorizzati, ambito dei comandi), `TelegramLinkingTest` (collegamento da bot e da Profilo, token, conflitti, scollegamento), `TelegramSetTopicTest` (chi può impostare il topic), `TelegramNotificationsTest` (messaggi nel gruppo, scambio = un solo messaggio, rollback, topic mancante o cancellato, import), `TelegramWeekCommandTest` (`/settimana`), `TelegramSessionCommandsTest` (comandi a passi e «Offri scambio»), `TelegramStaffCommandsTest` (`/assemblea`, `/evento`, `/profilo`, canale delle notifiche personali).
@@ -342,16 +342,16 @@ Pagina `/reports` (voce di menu «Segnalazioni» e link «Segnala un problema» 
 
 ---
 
-## 🔑 Chiavi dell'associazione
+## 🔑 Mazzi di chiavi della sede
 
-Pagina `/keys` (voce di menu «Chiavi», visibile a ogni utente **loggato**) che dice **chi ha le chiavi**. Piano in `implementationPlan-V-chiavi.md`.
+Pagina `/key-bunches` (voce di menu «Mazzi di chiavi», visibile a ogni utente **loggato**) che dice **chi ha i mazzi di chiavi** della sede. I mazzi sono **tutti uguali**: si gestiscono i mazzi, non le chiavi singole. Piani: `implementationPlan-V-chiavi.md` (prima versione a chiavi singole) e `implementationPlan-V-mazziDiChiavi.md` (conversione ai mazzi).
 
-- **Proprietario**: ogni chiave ne ha uno e deve far parte del CD (ruolo `CD` o `ADMIN`, `User::isStaff()`). **Possessore**: di default il proprietario; il proprietario (o lo staff) può **prestarla** a un utente registrato o a una persona esterna (nome libero), con motivo e restituzione prevista facoltativa, poi segnarla **restituita** (può farlo anche il possessore). Una delega oltre la data prevista è mostrata «In ritardo» (nessun promemoria automatico).
-- **Numero e proprietari delle chiavi**: li decide il CD (`manage-keys`): crea, rinomina, cambia proprietario ed elimina le chiavi da `/keys`.
-- **Storico**: `association_key_logs` (creata, modificata, cambio proprietario, prestata, restituita) con chi ha agito; i nomi sono copiati come testo, quindi restano leggibili anche se un utente viene eliminato.
-- **Vincoli su `UserController`**: non si può togliere il ruolo né eliminare un utente che possiede chiavi (prima vanno riassegnate, FK `restrictOnDelete`); se si elimina chi ne aveva una in prestito, la chiave torna al proprietario con una riga di storico.
-- **Avviso**: chi riceve una chiave in prestito (utente registrato) riceve `KeyDelegated` per email/Telegram secondo la sua preferenza.
-- **Dove**: `App\Http\Controllers\AssociationKeyController`, modelli `AssociationKey` (`delegateTo()`, `markReturned()`) e `AssociationKeyLog`, Gate `manage-keys`, `delegate-key`, `return-key`, vista `resources/views/keys/index.blade.php`.
+- **Numero di mazzi**: lo decide il CD (`manage-key-bunches`). «Aggiungi mazzi» chiede solo **quanti** (1-20) e il proprietario: i nomi sono automatici, «Mazzo N» (`KeyBunch::nextNumber()` = massimo N già usato + 1). Il nome si può cambiare da «Modifica mazzo»; il CD può anche cambiare proprietario ed eliminare un mazzo.
+- **Proprietario**: ogni mazzo ne ha uno e deve far parte del CD (ruolo `CD` o `ADMIN`, `User::isStaff()`). **Possessore**: di default il proprietario; il proprietario (o lo staff) può **prestarlo** a un utente registrato o a una persona esterna (nome libero), con motivo e restituzione prevista facoltativa, poi segnarlo **restituito** (può farlo anche il possessore). Una delega oltre la data prevista è mostrata «In ritardo» (nessun promemoria automatico).
+- **Storico**: `key_bunch_logs` (creato, modificato, cambio proprietario, prestato, restituito) con chi ha agito; i nomi sono copiati come testo, quindi restano leggibili anche se un utente viene eliminato.
+- **Vincoli su `UserController`**: non si può togliere il ruolo né eliminare un utente che possiede mazzi (prima vanno riassegnati, FK `restrictOnDelete`); se si elimina chi ne aveva uno in prestito, il mazzo torna al proprietario con una riga di storico.
+- **Avviso**: chi riceve un mazzo in prestito (utente registrato) riceve `KeyBunchDelegated` per email/Telegram secondo la sua preferenza.
+- **Dove**: `App\Http\Controllers\KeyBunchController`, modelli `KeyBunch` (`delegateTo()`, `markReturned()`, `nextNumber()`) e `KeyBunchLog`, tabelle `key_bunches` e `key_bunch_logs` (rinominate dalle vecchie `association_keys*` dalla migrazione `2026_12_19_100000`), Gate `manage-key-bunches`, `delegate-key-bunch`, `return-key-bunch`, vista `resources/views/key-bunches/index.blade.php`. Bot: pulsante «Mazzi di chiavi» in `/profilo`.
 - Non incluso (possibile in futuro): comando Telegram `/chiavi`, promemoria automatici di restituzione.
 
 ---
@@ -384,8 +384,8 @@ Task pianificati (`routes/console.php`), eseguiti in produzione dal servizio `wo
 | Controller | `app/Http/Controllers/` | `AuthController` (login, registrazione, quick-login locale), `CalendarController` (pagina, feed FullCalendar, disponibilità), `EventController`, `GroupController`, `RoomController`, `UserController`, `ProfileController`, `EmailVerificationController`, `SessionSwapController`, `CalendarImportController`, `IcsCalendarController` |
 | Azioni condivise | `app/Actions/` | creazione, modifica e annullamento eventi (sito e bot) |
 | Regole di dominio | `app/Services/` | `CalendarScheduler` (capienza, stanze, assemblee e lock: lo usano form, cambio giorno/scambi e import), `SessionSwapService` (cambio giorno, scambi, richieste in attesa), `CalendarImport/*` (parser del foglio + servizio anteprima/commit) |
-| Modelli | `app/Models/` | `User`, `Group` (pivot `group_user` con `can_manage_sessions`), `Event`, `EventLog`, `Room` + `RoomWeekday`, `SessionSwapRequest`, `Report` + `ReportComment`, `AssociationKey` + `AssociationKeyLog` |
-| Effetti collaterali | `app/Observers/EventObserver.php`, `app/Notifications/` | log delle modifiche e annullamento delle richieste obsolete; email `SessionSwapped` e `SessionMoved`; `ReportCreated` e `ReportActivity` per le segnalazioni, `KeyDelegated` per le chiavi |
+| Modelli | `app/Models/` | `User`, `Group` (pivot `group_user` con `can_manage_sessions`), `Event`, `EventLog`, `Room` + `RoomWeekday`, `SessionSwapRequest`, `Report` + `ReportComment`, `KeyBunch` + `KeyBunchLog` |
+| Effetti collaterali | `app/Observers/EventObserver.php`, `app/Notifications/` | log delle modifiche e annullamento delle richieste obsolete; email `SessionSwapped` e `SessionMoved`; `ReportCreated` e `ReportActivity` per le segnalazioni, `KeyBunchDelegated` per i mazzi di chiavi |
 | Eccezioni | `app/Exceptions/SchedulingException.php` | violazione di una regola del calendario (porta `field` e `reason`) |
 | Comandi | `app/Console/Commands/` | `app:deactivate-groups`, `app:make-admin {email}`, `telegram:set-webhook`, `telegram:poll` |
 | Bot Telegram | `app/Telegram/`, `app/Services/Telegram/`, `app/Jobs/SendTelegramMessage.php` | vedi «Bot Telegram» |
@@ -400,8 +400,8 @@ Task pianificati (`routes/console.php`), eseguiti in produzione dal servizio `wo
 |---|---|---|
 | `viewLogViewer` | solo `ADMIN` | `/log-viewer` |
 | `manage-groups`, `manage-assemblies`, `manage-users`, `manage-rooms`, `import-calendar`, `manage-reports` | staff (`ADMIN` o `CD`) | pagine `/admin/*`, assemblee ed eventi associativi, gestione delle segnalazioni |
-| `manage-keys` | staff (`ADMIN` o `CD`) | creare, modificare ed eliminare le chiavi |
-| `delegate-key`, `return-key` | staff o proprietario della chiave (la restituzione anche il possessore) | `/keys/{key}/delegate`, `/keys/{key}/return` |
+| `manage-key-bunches` | staff (`ADMIN` o `CD`) | aggiungere, modificare ed eliminare i mazzi di chiavi |
+| `delegate-key-bunch`, `return-key-bunch` | staff o proprietario del mazzo (la restituzione anche il possessore) | `/key-bunches/{bunch}/delegate`, `/key-bunches/{bunch}/return` |
 | `handle-report`, `view-report`, `comment-report` | `handle-report`: Admin (tutte) o CD (solo domande); `view-report`: autore o chi gestisce; `comment-report`: chi gestisce o l'autore finché è aperta | `/reports/{report}` |
 | `manage-group-sessions` (gruppo) | staff, oppure responsabile di quel gruppo attivo | creare sessioni di un gruppo |
 | `update-session` (evento) | staff, oppure responsabile del gruppo della sessione | modificare, richiedere il cambio giorno |

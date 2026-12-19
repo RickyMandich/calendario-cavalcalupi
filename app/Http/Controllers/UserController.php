@@ -57,9 +57,9 @@ class UserController extends Controller
             return back()->withErrors(['role' => 'Deve restare almeno un Admin.']);
         }
 
-        // Le chiavi dell'associazione hanno sempre un proprietario del CD
-        if ($newRole === 'Membro' && $user->ownedKeys()->exists()) {
-            return back()->withErrors(['role' => 'Questo utente possiede delle chiavi dell\'associazione: riassegnale prima di toglierli il ruolo.']);
+        // I mazzi di chiavi hanno sempre un proprietario del CD
+        if ($newRole === 'Membro' && $user->ownedKeyBunches()->exists()) {
+            return back()->withErrors(['role' => 'Questo utente possiede dei mazzi di chiavi: riassegnali prima di toglierli il ruolo.']);
         }
 
         $user->syncRoles([$newRole]);
@@ -135,7 +135,7 @@ class UserController extends Controller
     }
 
     /**
-     * Elimina un utente (non se possiede chiavi dell'associazione: vanno prima riassegnate; quelle che aveva in prestito tornano al proprietario). Sessioni/eventi creati da lui e relativi log restano (riferimento a NULL, vedi migrazione
+     * Elimina un utente (non se possiede mazzi di chiavi: vanno prima riassegnati; quelli che aveva in prestito tornano al proprietario). Sessioni/eventi creati da lui e relativi log restano (riferimento a NULL, vedi migrazione
      * `make_user_references_nullable_on_user_delete`); le sue richieste di scambio pendenti vengono annullate;
      * appartenenze ai gruppi e ruoli spariscono con l'utente.
      */
@@ -151,17 +151,17 @@ class UserController extends Controller
             return back()->withErrors(['user' => 'Deve restare almeno un Admin.']);
         }
 
-        if ($user->ownedKeys()->exists()) {
-            return back()->withErrors(['user' => 'Questo utente possiede delle chiavi dell\'associazione: riassegnale prima di eliminarlo.']);
+        if ($user->ownedKeyBunches()->exists()) {
+            return back()->withErrors(['user' => 'Questo utente possiede dei mazzi di chiavi: riassegnali prima di eliminarlo.']);
         }
 
         $id = $user->id;
         $name = $user->name;
 
         DB::transaction(function () use ($user, $request) {
-            // Le chiavi che aveva in prestito tornano ai rispettivi proprietari (con una riga di storico)
-            $user->heldKeys()->get()->each(
-                fn ($key) => $key->markReturned($request->user(), 'Il possessore è stato eliminato')
+            // I mazzi che aveva in prestito tornano ai rispettivi proprietari (con una riga di storico)
+            $user->heldKeyBunches()->get()->each(
+                fn ($bunch) => $bunch->markReturned($request->user(), 'Il possessore è stato eliminato')
             );
 
             SessionSwapRequest::pending()
