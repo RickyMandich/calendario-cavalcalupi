@@ -22,6 +22,14 @@
         @endif
     </div>
 
+    @if($devBrief)
+        <div class="panel p-4 flex flex-wrap items-center gap-3">
+            <button type="button" id="copy-brief" class="btn-secondary">📋 Copia per Claude</button>
+            <span id="copy-brief-msg" class="text-xs text-gray-500" role="status">Copia dati, messaggi e compito in un unico testo da incollare in chat.</span>
+            <textarea id="brief-text" class="sr-only" readonly tabindex="-1" aria-hidden="true">{{ $devBrief }}</textarea>
+        </div>
+    @endif
+
     @if($isStaff)
         <form method="POST" action="{{ route('reports.status', $report) }}" class="panel p-4 flex flex-wrap items-end gap-2">
             @csrf
@@ -69,3 +77,24 @@
     @endif
 </div>
 @endsection
+
+@if($devBrief)
+@push('scripts')
+<script>
+    document.getElementById('copy-brief').addEventListener('click', async () => {
+        const area = document.getElementById('brief-text');
+        const msg = document.getElementById('copy-brief-msg');
+        try {
+            await navigator.clipboard.writeText(area.value);
+        } catch (e) {
+            // Fallback per contesti senza Clipboard API (es. HTTP): selezione e copia classica.
+            area.classList.remove('sr-only');
+            area.select();
+            document.execCommand('copy');
+            area.classList.add('sr-only');
+        }
+        msg.textContent = 'Copiato! Incollalo in chat.';
+    });
+</script>
+@endpush
+@endif

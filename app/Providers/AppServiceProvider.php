@@ -60,6 +60,8 @@ class AppServiceProvider extends ServiceProvider
         // Segnalazioni: le gestisce l'Admin (tutte) o il CD (solo le non tecniche, cioè le domande);
         // le vede anche chi le ha scritte, che risponde finché sono aperte
         Gate::define('handle-report', fn (User $user, Report $report) => $report->canBeHandledBy($user));
+        // Copia del testo per Claude: solo Admin e solo per le segnalazioni che richiedono un intervento sul codice
+        Gate::define('copy-report-brief', fn (User $user, Report $report) => $user->hasRole('ADMIN') && $report->isTechnical());
         Gate::define('view-report', fn (User $user, Report $report) => $report->user_id === $user->id || $report->canBeHandledBy($user));
         Gate::define('comment-report', function (User $user, Report $report) {
             return $report->canBeHandledBy($user) || ($report->user_id === $user->id && ! $report->isClosed());

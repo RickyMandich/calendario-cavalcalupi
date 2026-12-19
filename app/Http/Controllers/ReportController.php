@@ -89,6 +89,7 @@ class ReportController extends Controller
             'report' => $report,
             'isStaff' => Gate::allows('handle-report', $report),
             'canComment' => Gate::allows('comment-report', $report),
+            'devBrief' => Gate::allows('copy-report-brief', $report) ? $report->toDevBrief() : null,
         ]);
     }
 

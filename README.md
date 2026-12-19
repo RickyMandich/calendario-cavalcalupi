@@ -337,6 +337,7 @@ Pagina `/reports` (voce di menu «Segnalazioni» e link «Segnala un problema» 
 - **Avvisi** (in coda, canale secondo la preferenza personale email/Telegram, `TelegramLink::channelsFor()`): `ReportCreated` a chi gestisce la segnalazione (`Report::handlers()`: Admin, più CD se è una domanda, con email verificata); `ReportActivity` (messaggio o cambio stato) all'autore quando agisce chi gestisce, a chi gestisce quando scrive l'autore; mai a chi ha agito.
 - **Utente eliminato**: la segnalazione resta (`user_id` → `NULL`, «Utente eliminato»).
 - **Dove**: `App\Http\Controllers\ReportController`, modelli `Report` (costanti `TYPES`/`STATUSES`) e `ReportComment`, Gate `manage-reports` (staff, per la voce di elenco), `handle-report`, `view-report`, `comment-report` in `AppServiceProvider`, viste `resources/views/reports/*`. Il campo «pagina interessata» è preriempito dal link del footer (mai per le pagine con token: collegamento Telegram e verifica email).
+- **Copia per Claude**: sulle segnalazioni tecniche solo l'Admin (Gate `copy-report-brief`, mai il CD) trova il pulsante «📋 Copia per Claude», che copia negli appunti il testo di `Report::toDevBrief()` (markdown compatto: titolo, tipo, stato, autore, pagina, descrizione, messaggi su una riga ciascuno e il compito da svolgere secondo il tipo) da incollare in chat.
 - Non incluso (possibile in futuro): comando Telegram, assegnazione a una persona del CD, allegati.
 
 ---

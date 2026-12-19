@@ -270,6 +270,48 @@ class ReportsTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_copy_for_claude_button_is_only_for_admins_on_technical_reports(): void
+    {
+        $author = $this->makeUser();
+        $cd = $this->makeUser('CD');
+        $admin = $this->makeUser('ADMIN');
+        $bug = $this->makeReport($author, ['type' => 'bug', 'title' => 'Bug da copiare', 'page_url' => 'https://x.test/calendar']);
+        $question = $this->makeReport($author, ['type' => 'question']);
+        $cdOwn = $this->makeReport($cd, ['type' => 'feature']);
+
+        foreach (['bug', 'improvement', 'feature'] as $type) {
+            $r = $this->makeReport($author, ['type' => $type]);
+            $this->actingAs($admin)->get(route('reports.show', $r))->assertOk()->assertSee('Copia per Claude');
+        }
+
+        $this->actingAs($admin)->get(route('reports.show', $question))->assertOk()->assertDontSee('Copia per Claude');
+        $this->actingAs($cd)->get(route('reports.show', $question))->assertOk()->assertDontSee('Copia per Claude');
+        $this->actingAs($cd)->get(route('reports.show', $cdOwn))->assertOk()->assertDontSee('Copia per Claude')->assertDontSee('brief-text');
+        $this->actingAs($author)->get(route('reports.show', $bug))->assertOk()->assertDontSee('Copia per Claude')->assertDontSee('brief-text');
+    }
+
+    public function test_dev_brief_contains_everything_needed_in_a_compact_form(): void
+    {
+        $author = $this->makeUser('Membro', ['name' => 'Anna Autrice']);
+        $cd = $this->makeUser('CD', ['name' => 'Carlo Direttivo']);
+        $report = $this->makeReport($author, [
+            'type' => 'bug', 'title' => 'Calendario bianco',
+            'description' => "Apro la pagina e\nresta bianca.", 'page_url' => 'https://x.test/calendar',
+        ]);
+        $report->comments()->create(['user_id' => $cd->id, 'body' => "Succede anche a me\nda telefono"]);
+
+        $brief = $report->fresh()->toDevBrief();
+
+        $this->assertStringContainsString("# Segnalazione #{$report->id} [bug] Calendario bianco", $brief);
+        $this->assertStringContainsString('Autore: Anna Autrice', $brief);
+        $this->assertStringContainsString('Pagina: https://x.test/calendar', $brief);
+        $this->assertStringContainsString("Apro la pagina e\nresta bianca.", $brief);
+        $this->assertStringContainsString('- Carlo Direttivo (CD/Admin), ', $brief);
+        $this->assertStringContainsString('Succede anche a me / da telefono', $brief);
+        $this->assertStringContainsString('Trova la causa e correggi', $brief);
+        $this->assertStringNotContainsString('Pagina:', $this->makeReport($author, ['type' => 'feature'])->toDevBrief());
+    }
+
     public function test_deleting_the_author_keeps_the_report(): void
     {
         $author = $this->makeUser();

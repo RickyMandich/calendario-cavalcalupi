@@ -295,3 +295,8 @@
   - [x] `/profilo` mostra anche «Segnalazioni» e «Chiavi dell'associazione» (per tutti gli utenti collegati).
   - [x] `TelegramStaffCommandsTest` e README aggiornati.
   - [ ] Verificare con l'utente se mancano pulsanti anche altrove (menu del sito, altre pagine).
+
+- [x] **Fase 40: «Copia per Claude» sulle segnalazioni tecniche** (modifica piccola, senza implementation plan, direttamente su `main`; versione `1.3.3`)
+  - [x] `Report::toDevBrief()`, Gate `copy-report-brief` (solo Admin, solo tipi tecnici), pulsante e script di copia in `reports/show`.
+  - [x] Test in `ReportsTest`, README.
+  - [ ] Provare il pulsante nel browser (clipboard) e dire se il formato del testo va bene.

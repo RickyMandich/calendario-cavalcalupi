@@ -129,6 +129,50 @@ class Report extends Model
             ->get();
     }
 
+    /** Cosa chiedere, per tipo, nel testo da incollare a Claude. */
+    private const BRIEF_TASKS = [
+        'bug' => 'Trova la causa e correggi il problema; aggiungi un test di regressione.',
+        'improvement' => 'Rendi questa funzione più comoda come descritto, senza rompere il comportamento attuale.',
+        'feature' => 'Implementa la funzione richiesta.',
+    ];
+
+    /**
+     * Testo compatto (markdown, senza fronzoli) con tutto ciò che serve per far intervenire Claude sul codice:
+     * dati della segnalazione, pagina interessata, conversazione e compito. Solo per le segnalazioni tecniche.
+     */
+    public function toDevBrief(): string
+    {
+        $this->loadMissing(['author', 'comments.author']);
+
+        $lines = [
+            "# Segnalazione #{$this->id} [{$this->type}] {$this->title}",
+            "Stato: {$this->status} | Autore: ".($this->author?->name ?? 'utente eliminato').' | '.$this->created_at->format('Y-m-d'),
+        ];
+
+        if ($this->page_url) {
+            $lines[] = "Pagina: {$this->page_url}";
+        }
+
+        $lines[] = '';
+        $lines[] = trim($this->description);
+
+        if ($this->comments->isNotEmpty()) {
+            $lines[] = '';
+            $lines[] = '## Messaggi';
+            foreach ($this->comments as $comment) {
+                $who = ($comment->author?->name ?? 'utente eliminato').($comment->author?->isStaff() ? ' (CD/Admin)' : '');
+                $lines[] = "- {$who}, {$comment->created_at->format('Y-m-d')}: ".trim(preg_replace('/\s*\R\s*/', ' / ', $comment->body));
+            }
+        }
+
+        $lines[] = '';
+        $lines[] = '## Compito';
+        $lines[] = self::BRIEF_TASKS[$this->type] ?? 'Valuta e intervieni sul codice.';
+        $lines[] = 'Segui il flusso del progetto (README, .agent/rules, todo.md).';
+
+        return implode("\n", $lines);
+    }
+
     /** Imposta lo stato tenendo coerenti `closed_at` e `closed_by`. */
     public function changeStatus(string $status, ?User $by): void
     {
