@@ -300,3 +300,9 @@
   - [x] `Report::toDevBrief()`, Gate `copy-report-brief` (solo Admin, solo tipi tecnici), pulsante e script di copia in `reports/show`.
   - [x] Test in `ReportsTest`, README.
   - [ ] Provare il pulsante nel browser (clipboard) e dire se il formato del testo va bene.
+
+- [x] **Fase 41: Mazzi di chiavi al posto delle chiavi singole** (`implementationPlan-V-mazziDiChiavi.md`; versione `1.4.0`)
+  - [x] Migrazione di rinomina `association_keys*` → `key_bunches` / `key_bunch_logs`; codice, rotte (`/key-bunches`), Gate e viste rinominati.
+  - [x] Aggiunta dei mazzi con «quanti» + proprietario, nomi automatici «Mazzo N»; testi in italiano aggiornati.
+  - [x] `KeyBunchesTest`, README. Suite completa: 333 test verdi (2026-12-19).
+  - [ ] Dopo il deploy: controllare che i mazzi/chiavi già inseriti siano ancora visibili e creare i mazzi reali (numero e proprietari decisi dal CD).

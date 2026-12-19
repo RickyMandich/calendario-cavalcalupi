@@ -39,8 +39,8 @@
         📨 Segnalazioni
     </a>
 
-    <a href="{{ route('keys.index') }}" class="{{ $link(request()->routeIs('keys.*')) }}">
-        🔑 Chiavi
+    <a href="{{ route('key-bunches.index') }}" class="{{ $link(request()->routeIs('key-bunches.*')) }}">
+        🔑 Mazzi di chiavi
     </a>
 
     @can('manage-users')

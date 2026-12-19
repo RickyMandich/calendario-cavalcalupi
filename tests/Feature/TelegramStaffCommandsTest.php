@@ -122,12 +122,12 @@ class TelegramStaffCommandsTest extends TestCase
         URL::forceScheme('https');
 
         $this->say(self::MEMBER, '/profilo');
-        $this->assertSame(['Il mio profilo', 'Segnalazioni', 'Chiavi dell\'associazione'], array_column($this->lastButtons(self::MEMBER), 'text'));
+        $this->assertSame(['Il mio profilo', 'Segnalazioni', 'Mazzi di chiavi'], array_column($this->lastButtons(self::MEMBER), 'text'));
 
         $this->say(self::STAFF, '/profilo');
         $labels = array_column($this->lastButtons(self::STAFF), 'text');
         $this->assertContains('Segnalazioni', $labels);
-        $this->assertContains('Chiavi dell\'associazione', $labels);
+        $this->assertContains('Mazzi di chiavi', $labels);
         $this->assertContains('Gruppi e membri', $labels);
         $this->assertContains('Importa da Excel', $labels);
         $this->assertNotContains('Log', $labels);

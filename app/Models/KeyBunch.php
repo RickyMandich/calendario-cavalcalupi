@@ -9,10 +9,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Una chiave dell'associazione: ha un proprietario (membro del CD) e un possessore.
+ * Un mazzo di chiavi della sede (i mazzi sono tutti uguali, si gestiscono i mazzi e non le chiavi singole):
+ * ha un proprietario (membro del CD) e un possessore.
  * Il possessore è il proprietario finché non c'è una delega (holder_id o holder_name valorizzati).
  */
-class AssociationKey extends Model
+class KeyBunch extends Model
 {
     protected $fillable = [
         'name', 'notes', 'owner_id', 'holder_id', 'holder_name',
@@ -27,6 +28,16 @@ class AssociationKey extends Model
         ];
     }
 
+    /** Numero del prossimo «Mazzo N» (massimo tra i nomi del tipo «Mazzo N» già presenti, più uno). */
+    public static function nextNumber(): int
+    {
+        $max = static::query()->pluck('name')
+            ->map(fn (string $name) => preg_match('/^Mazzo (\d+)$/', $name, $m) ? (int) $m[1] : 0)
+            ->max();
+
+        return ((int) $max) + 1;
+    }
+
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
@@ -39,7 +50,7 @@ class AssociationKey extends Model
 
     public function logs(): HasMany
     {
-        return $this->hasMany(AssociationKeyLog::class)->latest('id');
+        return $this->hasMany(KeyBunchLog::class)->latest('id');
     }
 
     /** Prestata a qualcun altro (utente registrato o persona esterna). */
@@ -48,7 +59,7 @@ class AssociationKey extends Model
         return $this->holder_id !== null || $this->holder_name !== null;
     }
 
-    /** Nome di chi ha la chiave adesso. */
+    /** Nome di chi ha il mazzo adesso. */
     public function holderLabel(): string
     {
         if ($this->holder_id !== null) {
@@ -71,14 +82,14 @@ class AssociationKey extends Model
             && $this->expected_return_on->lt(($today ?? now())->copy()->startOfDay());
     }
 
-    /** True se $user ha fisicamente la chiave adesso. */
+    /** True se $user ha fisicamente il mazzo adesso. */
     public function isHeldBy(User $user): bool
     {
         return $this->isDelegated() ? $this->holder_id === $user->id : $this->owner_id === $user->id;
     }
 
     /**
-     * Presta la chiave a un utente registrato ($holder) oppure a una persona esterna ($externalName).
+     * Presta il mazzo a un utente registrato ($holder) oppure a una persona esterna ($externalName).
      */
     public function delegateTo(?User $holder, ?string $externalName, string $reason, ?CarbonInterface $returnOn, ?User $actor): void
     {
@@ -97,7 +108,7 @@ class AssociationKey extends Model
         });
     }
 
-    /** La chiave torna al proprietario. */
+    /** Il mazzo torna al proprietario. */
     public function markReturned(?User $actor, ?string $note = null): void
     {
         DB::transaction(function () use ($actor, $note) {
@@ -115,7 +126,7 @@ class AssociationKey extends Model
         });
     }
 
-    public function addLog(string $action, ?User $actor, ?string $from = null, ?string $to = null, ?string $note = null): AssociationKeyLog
+    public function addLog(string $action, ?User $actor, ?string $from = null, ?string $to = null, ?string $note = null): KeyBunchLog
     {
         return $this->logs()->create([
             'actor_id' => $actor?->id,
