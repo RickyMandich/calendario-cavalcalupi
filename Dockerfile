@@ -29,22 +29,34 @@ RUN mkdir -p storage/app/private storage/app/public storage/logs \
         storage/framework/cache/data storage/framework/sessions storage/framework/views bootstrap/cache
 RUN composer dump-autoload --optimize --no-dev
 
-# --- Stage 3: icone del sito (favicon, apple-touch, manifest) ---
-# Genera tutte le varianti a partire da public/icon.svg (script in
-# docker/icons/generate-icons.sh). Copia solo SVG, script e .env-overrides (per la
-# versione negli URL del manifest), quindi le icone vengono rigenerate solo quando
-# uno dei tre cambia (cioè anche a ogni release).
+# --- Stage 3: logo e icone del sito ---
+# Il logo è la cornice Hexmire (scaricata da LOGO_URL) con dentro il simbolo del sito.
+# Se il download fallisce o la risposta non è una cornice valida si usa la copia di
+# riserva docker/icons/main-logo.svg. LOGO_CACHEBUST: cambiando il valore si forza un
+# nuovo download anche con la cache dei layer attiva.
+# .env-overrides: versione negli URL del manifest; cambiando a ogni release rifà anche il download.
 FROM debian:bookworm-slim AS icon-builder
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends librsvg2-bin imagemagick \
+    && apt-get install -y --no-install-recommends librsvg2-bin imagemagick python3 curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /work
-COPY docker/icons/generate-icons.sh /usr/local/bin/generate-icons.sh
-COPY public/icon.svg /work/icon.svg
+COPY docker/icons/generate-icons.sh docker/icons/compose-logo.py /usr/local/bin/
+COPY docker/icons/main-logo.svg /work/main-logo-fallback.svg
+COPY public/icon.svg /work/symbol.svg
 COPY .env-overrides /work/.env-overrides
-RUN sed -i 's/\r$//' /usr/local/bin/generate-icons.sh /work/.env-overrides \
+ARG LOGO_URL=https://mandich.dev/main-logo.svg
+ARG LOGO_CACHEBUST=0
+RUN sed -i 's/\r$//' /usr/local/bin/generate-icons.sh /usr/local/bin/compose-logo.py /work/.env-overrides \
+    && if curl -fsSL --max-time 20 "$LOGO_URL" -o frame.svg \
+          && python3 /usr/local/bin/compose-logo.py frame.svg symbol.svg logo.svg; then \
+        echo "Cornice scaricata da $LOGO_URL"; \
+    else \
+        echo "ATTENZIONE: cornice non disponibile, uso la copia di riserva" >&2; \
+        python3 /usr/local/bin/compose-logo.py main-logo-fallback.svg symbol.svg logo.svg; \
+    fi \
     && . /work/.env-overrides \
-    && ICON_VERSION="$APP_VERSION" sh /usr/local/bin/generate-icons.sh /work/icon.svg /out/icons
+    && ICON_VERSION="$APP_VERSION" sh /usr/local/bin/generate-icons.sh logo.svg /out/icons symbol.svg \
+    && cp logo.svg /out/icons/logo.svg
 
 # --- Stage 4: immagine finale PHP-FPM ---
 FROM php:8.2-fpm-alpine
