@@ -309,4 +309,4 @@
 
 - [x] **Fase 42: Logo Hexmire** (`implementationPlan-V-logoHexmire.md`)
   - [x] Cornice + simbolo composti nella build, favicon piccole col solo simbolo, logo dell'header a 48 px.
-  - [ ] Verificare con una build Docker e rilasciare con `bash/all.sh` (i browser tengono le icone vecchie finché la versione non sale).
+  - [ ] Versione alzata con `bash/all.sh` nella PR; verificare le icone dopo il deploy.
