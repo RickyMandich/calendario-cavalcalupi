@@ -310,3 +310,4 @@
 - [x] **Fase 42: Logo Hexmire** (`implementationPlan-V-logoHexmire.md`)
   - [x] Cornice + simbolo composti nella build, favicon piccole col solo simbolo, logo dell'header a 48 px.
   - [ ] Versione alzata con `bash/all.sh` nella PR; verificare le icone dopo il deploy.
+- [x] Icona della scheda con il logo completo (cornice Hexmire + simbolo)
