@@ -440,3 +440,7 @@ Task pianificati (`routes/console.php`), eseguiti in produzione dal servizio `wo
 | `analisi-botTelegram.md` | requisiti e decisioni del bot Telegram | attuale (in attesa dell'ok del referente CD sui punti della sezione 13) |
 | `implementationPlan-V-botTelegram.md` | piano del bot Telegram per fasi A/B/C | eseguito (verifiche a mano in `todo.md`) |
 | `example/esempio-di-excel.jpg` | foglio mensile reale usato come riferimento dall'import | riferimento |
+
+## 🔷 Logo Hexmire
+
+Il logo del sito è la cornice Hexmire (`https://mandich.dev/main-logo.svg`) con dentro `public/icon.svg`. Lo stage `icon-builder` scarica la cornice, la compone con `docker/icons/compose-logo.py` (riserva: `docker/icons/main-logo.svg`) e genera le icone. Il logo composto è `build/icons/logo.svg`; header, login, apple-touch e icone 192/512 usano il logo composto, le favicon 16/32/48 il solo simbolo. Build-arg: `LOGO_URL`, `LOGO_CACHEBUST`. La cornice viene riscaricata quando cambia `.env-overrides` (ogni release). Dove le sezioni sopra dicono che le icone derivano solo da `public/icon.svg`, vale questa. `public/icon.svg` è ritagliato a cerchio, così non copre l'esagono.

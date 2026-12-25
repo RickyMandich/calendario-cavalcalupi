@@ -306,3 +306,7 @@
   - [x] Aggiunta dei mazzi con «quanti» + proprietario, nomi automatici «Mazzo N»; testi in italiano aggiornati.
   - [x] `KeyBunchesTest`, README. Suite completa: 333 test verdi (2026-12-19).
   - [ ] Dopo il deploy: controllare che i mazzi/chiavi già inseriti siano ancora visibili e creare i mazzi reali (numero e proprietari decisi dal CD).
+
+- [x] **Fase 42: Logo Hexmire** (`implementationPlan-V-logoHexmire.md`)
+  - [x] Cornice + simbolo composti nella build, favicon piccole col solo simbolo, logo dell'header a 48 px.
+  - [ ] Versione alzata con `bash/all.sh` nella PR; verificare le icone dopo il deploy.

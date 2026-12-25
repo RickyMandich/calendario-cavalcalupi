@@ -50,8 +50,8 @@
                 <!-- Brand / Logo -->
                 <div class="flex items-center gap-3 min-w-0">
                     <a href="{{ route('calendar.index') }}" class="flex items-center gap-3 group">
-                        <img src="{{ \App\Support\Icons::url('android-chrome-192x192.png') }}" alt="Cavalcalupi" width="40" height="40"
-                            class="w-10 h-10 rounded-xl shadow-md shadow-brand-600/20 group-hover:scale-105 transition-transform">
+                        <img src="{{ \App\Support\Icons::url('android-chrome-192x192.png') }}" alt="Cavalcalupi" width="48" height="48"
+                            class="w-12 h-12 rounded-xl shadow-md shadow-brand-600/20 group-hover:scale-105 transition-transform">
                         <div>
                             <span class="text-lg font-bold text-brand-800">
                                 Cavalcalupi
