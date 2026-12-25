@@ -55,7 +55,7 @@ RUN sed -i 's/\r$//' /usr/local/bin/generate-icons.sh /usr/local/bin/compose-log
         python3 /usr/local/bin/compose-logo.py main-logo-fallback.svg symbol.svg logo.svg; \
     fi \
     && . /work/.env-overrides \
-    && ICON_VERSION="$APP_VERSION" sh /usr/local/bin/generate-icons.sh logo.svg /out/icons symbol.svg \
+    && ICON_VERSION="$APP_VERSION" sh /usr/local/bin/generate-icons.sh logo.svg /out/icons \
     && cp logo.svg /out/icons/logo.svg
 
 # --- Stage 4: immagine finale PHP-FPM ---
