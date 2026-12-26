@@ -14,9 +14,10 @@ use Illuminate\Support\Str;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
- * INVARIANTE: un utente con email non verificata ha solo il ruolo Membro, non appartiene a gruppi
+ * REGOLA: un utente con email non verificata non può essere promosso, non può essere aggiunto a gruppi
  * e non ha il feed ICS. Fatto rispettare in Group::addUser, UserController::updateRole,
- * IcsCalendarController e app:make-admin (che verifica l'email).
+ * IcsCalendarController e app:make-admin (che verifica l'email). Ruolo e gruppi già assegnati restano
+ * se la verifica riparte (cambio email) o viene annullata dallo staff.
  */
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -53,6 +54,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'invited_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

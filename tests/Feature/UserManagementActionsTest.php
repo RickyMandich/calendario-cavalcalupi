@@ -64,20 +64,26 @@ class UserManagementActionsTest extends TestCase
         $this->assertFalse($target->fresh()->hasVerifiedEmail());
     }
 
-    public function test_confirmation_cannot_be_removed_from_staff_or_group_members(): void
+    public function test_removing_the_confirmation_keeps_role_and_groups_and_sends_a_new_email(): void
     {
+        Notification::fake();
         $admin = $this->makeUser('ADMIN');
         $cd = $this->makeUser('CD');
         $member = $this->makeUser();
-        Group::create(['name' => 'A', 'is_active' => true])->addUser($member);
+        $group = Group::create(['name' => 'A', 'is_active' => true]);
+        $group->addUser($member);
 
         foreach ([$cd, $member] as $target) {
             $this->actingAs($admin)
                 ->put(route('admin.users.verified', $target), ['verified' => 0])
-                ->assertSessionHasErrors('verified');
+                ->assertRedirect(route('admin.users.index'));
 
-            $this->assertTrue($target->fresh()->hasVerifiedEmail());
+            $this->assertFalse($target->fresh()->hasVerifiedEmail());
+            Notification::assertSentTo($target, VerifyEmail::class);
         }
+
+        $this->assertTrue($cd->fresh()->hasRole('CD'));
+        $this->assertSame(1, $group->users()->count());
     }
 
     public function test_an_admin_cannot_change_their_own_confirmation(): void

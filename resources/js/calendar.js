@@ -10,13 +10,29 @@ const el = document.getElementById('calendar');
 if (el) {
     const NARROW = 640;
     const isNarrow = () => window.innerWidth < NARROW;
+    let wasNarrow = isNarrow();
+
+    // ---- Posizione nell'indirizzo (?mode=&date=), così un refresh non riporta a oggi in Agenda ----
+    const MODES = { agenda: 'listWeek', mese: 'dayGridMonth', settimana: 'timeGridWeek' };
+    const DEFAULT_VIEW = 'listWeek';
+    const params = new URLSearchParams(window.location.search);
+    const initialView = Object.hasOwn(MODES, params.get('mode') ?? '') ? MODES[params.get('mode')] : DEFAULT_VIEW;
+    const requestedDate = params.get('date') ?? '';
+    const initialDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && !Number.isNaN(Date.parse(requestedDate))
+        ? requestedDate
+        : null;
+
+    // Data locale: toISOString() userebbe UTC e in Italia darebbe il giorno prima
+    const ymd = (d) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
     const calendar = new Calendar(el, {
         plugins: [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin],
         locale: itLocale,
         firstDay: 1,
         // 'listWeek' = vista "Agenda" (etichetta italiana di FullCalendar): è quella predefinita su ogni schermo
-        initialView: 'listWeek',
+        initialView,
+        ...(initialDate && { initialDate }),
         headerToolbar: {
             left: 'prev,next today',
             center: 'title',
@@ -39,23 +55,52 @@ if (el) {
                 openEventModal(info.event);
             }
         },
-        datesSet: (info) => loadAvailability(info),
-        // Su schermi stretti mese e settimana oraria non sono leggibili: si torna all'agenda.
-        // Quando lo schermo si allarga la vista scelta dall'utente non viene toccata.
+        datesSet: (info) => {
+            savePosition(info.view);
+            loadAvailability(info);
+        },
+        // Passando da largo a stretto si torna all'agenda. Su uno schermo già stretto un resize (es. la barra
+        // del browser mobile che si nasconde) non deve annullare la vista scelta.
         windowResize: () => {
-            if (isNarrow() && calendar.view.type !== 'listWeek') calendar.changeView('listWeek');
+            const narrow = isNarrow();
+            if (narrow && !wasNarrow && calendar.view.type !== DEFAULT_VIEW) calendar.changeView(DEFAULT_VIEW);
+            wasNarrow = narrow;
         },
     });
+
+    // Aggiorna l'indirizzo (senza nuove voci in cronologia) e i link che devono conservare la posizione.
+    // La data non viene scritta se il periodo mostrato contiene oggi: un preferito continua a seguire oggi.
+    function savePosition(view) {
+        const mode = Object.keys(MODES).find((key) => MODES[key] === view.type);
+        const now = new Date();
+        const showsToday = now >= view.currentStart && now < view.currentEnd;
+        const date = showsToday ? null : ymd(calendar.getDate());
+
+        const withPosition = (href) => {
+            const url = new URL(href, window.location.href);
+            if (view.type === DEFAULT_VIEW) url.searchParams.delete('mode');
+            else url.searchParams.set('mode', mode);
+            if (date) url.searchParams.set('date', date);
+            else url.searchParams.delete('date');
+            return url;
+        };
+
+        window.history.replaceState(window.history.state, '', withPosition(window.location.href));
+        document.querySelectorAll('a[data-keep-position]').forEach((a) => {
+            a.href = withPosition(a.href).toString();
+        });
+    }
 
     // ---- Capienza / assemblee per giorno ----
     let availabilityToken = 0;
 
     async function loadAvailability(info) {
         const token = ++availabilityToken;
-        const start = info.start.toISOString().slice(0, 10);
+        const start = ymd(info.start);
         // `end` di FullCalendar è esclusivo
-        const endDate = new Date(info.end.getTime() - 24 * 3600 * 1000);
-        const end = endDate.toISOString().slice(0, 10);
+        const endDate = new Date(info.end);
+        endDate.setDate(endDate.getDate() - 1);
+        const end = ymd(endDate);
 
         // La vista elenco non ha celle giornaliere
         if (info.view.type === 'listWeek') return;

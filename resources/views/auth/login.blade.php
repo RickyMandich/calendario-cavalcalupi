@@ -31,6 +31,7 @@
                     <input type="checkbox" name="remember" class="rounded border-gray-300 text-brand-600 focus:ring-brand-500">
                     <span>Ricordami</span>
                 </label>
+                <a href="{{ route('password.request') }}" class="text-brand-700 hover:underline">Password dimenticata?</a>
             </div>
 
             <button type="submit" class="btn-primary w-full py-2.5 text-sm">

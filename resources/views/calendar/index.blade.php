@@ -1,6 +1,11 @@
 @extends('layouts.app', ['title' => 'Calendario Eventi & Sessioni'])
 
 @section('content')
+    {{-- Posizione nel calendario (modalità e giorno): i link della pagina la conservano, calendar.js la aggiorna --}}
+    {{-- Forma a blocco: quella in linea si confonde con i blocchi php...endphp più sotto --}}
+    @php
+        $position = array_filter(request()->only('mode', 'date'), 'is_string');
+    @endphp
     <div class="space-y-6">
         <!-- Header Banner -->
         <div class="panel p-6 sm:p-8 rounded-3xl relative overflow-hidden bg-gradient-to-br from-white to-brand-50">
@@ -57,12 +62,12 @@
             <div class="flex items-center gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Filtra Eventi:</span>
                 <div class="inline-flex rounded-xl p-1 bg-brand-50 border border-brand-100">
-                    <a href="{{ route('calendar.index', ['filter' => 'all', 'view' => $view === 'list' ? 'list' : null]) }}"
+                    <a href="{{ route('calendar.index', ['filter' => 'all', 'view' => $view === 'list' ? 'list' : null] + $position) }}" data-keep-position
                         class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all {{ $filter === 'all' ? 'bg-brand-600 text-white shadow' : 'text-gray-600 hover:text-brand-800' }}">
                         🌐 Tutti gli Eventi{{ $view === 'list' ? ' (' . $events->count() . ')' : '' }}
                     </a>
                     @auth
-                        <a href="{{ route('calendar.index', ['filter' => 'my-groups', 'view' => $view === 'list' ? 'list' : null]) }}"
+                        <a href="{{ route('calendar.index', ['filter' => 'my-groups', 'view' => $view === 'list' ? 'list' : null] + $position) }}" data-keep-position
                             class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all {{ $filter === 'my-groups' ? 'bg-brand-600 text-white shadow' : 'text-gray-600 hover:text-brand-800' }}">
                             🛡️ I miei eventi
                         </a>
@@ -85,9 +90,9 @@
 
         <!-- Selettore vista -->
         <div class="flex items-center gap-2">
-            <a href="{{ route('calendar.index', ['filter' => $filter]) }}"
+            <a href="{{ route('calendar.index', ['filter' => $filter] + $position) }}" data-keep-position
                 class="{{ $view === 'calendar' ? 'btn-primary' : 'btn-secondary' }}">📅 Calendario</a>
-            <a href="{{ route('calendar.index', ['filter' => $filter, 'view' => 'list']) }}"
+            <a href="{{ route('calendar.index', ['filter' => $filter, 'view' => 'list'] + $position) }}" data-keep-position
                 class="{{ $view === 'list' ? 'btn-primary' : 'btn-secondary' }}">📃 Elenco</a>
         </div>
 

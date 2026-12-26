@@ -306,3 +306,5 @@
   - [x] Aggiunta dei mazzi con «quanti» + proprietario, nomi automatici «Mazzo N»; testi in italiano aggiornati.
   - [x] `KeyBunchesTest`, README. Suite completa: 333 test verdi (2026-12-19).
   - [ ] Dopo il deploy: controllare che i mazzi/chiavi già inseriti siano ancora visibili e creare i mazzi reali (numero e proprietari decisi dal CD).
+
+- [ ] **Fase 42: Gestione utenti e posizione del calendario** (dettaglio in `todo/gestioneUtentiEPosizioneCalendario.md`; codice scritto, verifiche aperte)

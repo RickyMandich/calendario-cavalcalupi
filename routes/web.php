@@ -8,6 +8,7 @@ use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\IcsCalendarController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoomController;
@@ -34,12 +35,21 @@ Route::post('/telegram/webhook', TelegramWebhookController::class)
     ->name('telegram.webhook');
 Route::get('/telegram/link/{token}', [TelegramLinkController::class, 'show'])->name('telegram.link.show');
 
+// Scelta della password da link email (reimpostazione e invito).
+// Senza middleware `guest`: il link deve funzionare anche in un browser dove qualcuno è già collegato.
+Route::get('/reset-password/{token}', [PasswordResetController::class, 'show'])->name('password.reset');
+Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
+Route::get('/invite/{token}', [PasswordResetController::class, 'showInvite'])->middleware('signed')->name('invite.show');
+Route::post('/invite/{token}', [PasswordResetController::class, 'acceptInvite'])->middleware(['signed', 'throttle:6,1'])->name('invite.accept');
+
 // Authentication routes
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit')->middleware('throttle:10,1');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.submit')->middleware('throttle:6,1');
+    Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'email'])->name('password.email')->middleware('throttle:6,1');
 });
 
 // Quick login: registrato SOLO in ambiente locale (account demo con password nota).
@@ -117,6 +127,14 @@ Route::middleware('auth')->group(function () {
     // Manage users (Admin & CD)
     Route::prefix('admin')->name('admin.')->middleware('can:manage-users')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
+        Route::post('/users', [UserController::class, 'store'])->middleware('throttle:10,1')->name('users.store');
+        Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+        Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::post('/users/{user}/password-reset', [UserController::class, 'sendPasswordReset'])
+            ->middleware('throttle:6,1')->name('users.password-reset');
+        Route::post('/users/{user}/ics-token', [UserController::class, 'regenerateIcsToken'])->name('users.ics-token');
+        Route::delete('/users/{user}/telegram', [UserController::class, 'unlinkTelegram'])->name('users.telegram.unlink');
         Route::put('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.role');
         Route::put('/users/{user}/verified', [UserController::class, 'setVerified'])->name('users.verified');
         Route::post('/users/{user}/verification-notification', [UserController::class, 'resendVerification'])

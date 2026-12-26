@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\Report;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Gate;
@@ -35,6 +36,18 @@ class AppServiceProvider extends ServiceProvider
                 ->line('Conferma il tuo indirizzo email per poter essere assegnato ai gruppi e usare il feed ICS personale.')
                 ->action('Verifica email', $url)
                 ->line('Se non ti sei registrato tu, ignora questo messaggio.');
+        });
+
+        // Email di reimpostazione password in italiano
+        ResetPassword::toMailUsing(function (object $notifiable, string $token) {
+            $url = route('password.reset', ['token' => $token, 'email' => $notifiable->getEmailForPasswordReset()]);
+
+            return (new MailMessage)
+                ->subject('Reimposta la password')
+                ->greeting('Ciao '.$notifiable->name.',')
+                ->line('È stata richiesta la reimpostazione della password del tuo account.')
+                ->action('Scegli la password', $url)
+                ->line('Il link vale 60 minuti. Se non l\'hai chiesto, ignora questo messaggio: la password resta quella di prima.');
         });
 
         // Log Viewer authorization - ADMIN only

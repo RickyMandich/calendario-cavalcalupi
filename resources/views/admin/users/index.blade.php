@@ -2,7 +2,10 @@
 
 @section('content')
     <div class="panel p-5 sm:p-6">
-        <h2 class="text-xl font-semibold mb-4">Gestione Utenti</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-xl font-semibold">Gestione Utenti</h2>
+            <a href="{{ route('admin.users.create') }}" class="btn-primary">➕ Nuovo utente</a>
+        </div>
         <form method="GET" action="{{ route('admin.users.index') }}" class="flex items-center gap-2 mb-4">
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Cerca per nome o email"
                    class="field w-64" />
@@ -29,8 +32,6 @@
                         $role = $user->roles->first()?->name ?? 'N/A';
                         $isSelf = $user->is(auth()->user());
                         $verified = $user->hasVerifiedEmail();
-                        // La conferma si può togliere solo a un Membro senza gruppi (invariante: non verificato = solo Membro, nessun gruppo)
-                        $canUnverify = $role === 'Membro' && $user->groups_count === 0;
                     @endphp
                     <tr class="border-t border-brand-100">
                         <td class="p-2">{{ $user->name }}</td>
@@ -58,13 +59,13 @@
                                     <input type="hidden" name="verified" value="0">
                                     <label class="inline-flex items-center gap-1.5 text-sm"
                                            @if($isSelf) title="Non puoi modificare il tuo account"
-                                           @elseif($verified && ! $canUnverify) title="La conferma si può togliere solo a un Membro senza gruppi"
+                                           @elseif($verified) title="Togli la spunta per annullare la verifica e rispedire la mail"
                                            @else title="Conferma manualmente l'email di questo utente" @endif>
                                         <input type="checkbox" name="verified" value="1"
                                                class="rounded border-gray-300 text-brand-600 focus:ring-brand-500"
                                                @checked($verified)
-                                               @disabled($isSelf || ($verified && ! $canUnverify))
-                                               onchange="this.form.submit()">
+                                               @disabled($isSelf)
+                                               onchange="if (this.checked || confirm('Annullare la verifica di questo account? Verrà inviata subito una nuova mail di conferma e il feed ICS resterà bloccato finché non conferma.')) { this.form.submit(); } else { this.checked = true; }">
                                         <span>Confermato</span>
                                     </label>
                                     <noscript><button type="submit" class="btn-secondary px-2.5 py-1.5">Salva</button></noscript>
@@ -85,11 +86,30 @@
                                         @method('PUT')
                                         <select name="role" class="field w-32">
                                             <option value="Membro" {{ $role === 'Membro' ? 'selected' : '' }}>Membro</option>
-                                            <option value="CD" {{ $role === 'CD' ? 'selected' : '' }} @disabled(! $verified)>CD</option>
-                                            <option value="ADMIN" {{ $role === 'ADMIN' ? 'selected' : '' }} @disabled(! $verified)>ADMIN</option>
+                                            <option value="CD" {{ $role === 'CD' ? 'selected' : '' }} @disabled(! $verified && $role !== 'CD')>CD</option>
+                                            <option value="ADMIN" {{ $role === 'ADMIN' ? 'selected' : '' }} @disabled(! $verified && $role !== 'ADMIN')>ADMIN</option>
                                         </select>
                                         <button type="submit" class="btn-primary">Salva</button>
                                     </form>
+                                    <a href="{{ route('admin.users.edit', $user) }}" class="btn-secondary px-2.5 py-1.5">✏️ Modifica</a>
+                                    <form method="POST" action="{{ route('admin.users.password-reset', $user) }}"
+                                          onsubmit="return confirm('Inviare a questo utente il link per reimpostare la password?')">
+                                        @csrf
+                                        <button type="submit" class="btn-secondary px-2.5 py-1.5">🔑 Reimposta password</button>
+                                    </form>
+                                    <form method="POST" action="{{ route('admin.users.ics-token', $user) }}"
+                                          onsubmit="return confirm('Generare un nuovo link del calendario? Quello attuale smetterà di funzionare.')">
+                                        @csrf
+                                        <button type="submit" class="btn-secondary px-2.5 py-1.5">📲 Nuovo link ICS</button>
+                                    </form>
+                                    @if($user->telegramLink)
+                                        <form method="POST" action="{{ route('admin.users.telegram.unlink', $user) }}"
+                                              onsubmit="return confirm('Scollegare l\'account Telegram di questo utente?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn-secondary px-2.5 py-1.5">✂️ Scollega Telegram</button>
+                                        </form>
+                                    @endif
                                     <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
                                           onsubmit="return confirm('Eliminare definitivamente questo utente? Le sessioni che ha creato restano nel calendario, ma perde accesso, gruppi e ruolo. L\'operazione non si può annullare.')">
                                         @csrf
