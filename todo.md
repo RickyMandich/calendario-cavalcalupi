@@ -311,3 +311,7 @@
   - [x] Cornice + simbolo composti nella build, favicon piccole col solo simbolo, logo dell'header a 48 px.
   - [ ] Versione alzata con `bash/all.sh` nella PR; verificare le icone dopo il deploy.
 - [x] Icona della scheda con il logo completo (cornice Hexmire + simbolo)
+
+- [x] **Fase 43: immagine costruita su GitHub** (`implementationPlan-V-buildSuGithub.md`)
+  - [x] Workflow build+deploy su ghcr.io, hook `deploy/post-deploy.sh`, push di soli `.md` senza deploy.
+  - [ ] Sul server: seguire «Da fare sulla VM» del piano e verificare il primo deploy.

@@ -1,7 +1,7 @@
 services:
   app:
     build: .
-    image: calendario-cavalcalupi:prod
+    image: ghcr.io/rickymandich/calendario-cavalcalupi:main
     container_name: calendario-cavalcalupi_app
     restart: unless-stopped
     volumes:
@@ -63,7 +63,7 @@ services:
       start_period: 10s
 
   worker:
-    image: calendario-cavalcalupi:prod
+    image: ghcr.io/rickymandich/calendario-cavalcalupi:main
     container_name: calendario-cavalcalupi_worker
     restart: unless-stopped
     command: supervisord -c /etc/supervisor/worker.conf
