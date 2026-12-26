@@ -315,3 +315,7 @@
 - [x] **Fase 43: immagine costruita su GitHub** (`implementationPlan-V-buildSuGithub.md`)
   - [x] Workflow build+deploy su ghcr.io, hook `deploy/post-deploy.sh`, push di soli `.md` senza deploy.
   - [ ] Sul server: seguire «Da fare sulla VM» del piano e verificare il primo deploy.
+
+## Test e notifiche
+- [x] Test prima della build e notifiche Telegram di test e build
+- [ ] Aggiungere i secret `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` e aggiornare `deploy-image.sh` sul server
