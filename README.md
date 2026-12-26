@@ -25,7 +25,7 @@ L'infra segue lo stesso schema del progetto `unlimiteddb` (source of truth: i su
 
 | | Produzione (`docker-compose.yml`) | Sviluppo (`docker-compose.dev.yml`) |
 |---|---|---|
-| Immagine | `calendario-cavalcalupi:prod` | `calendario-cavalcalupi:dev` |
+| Immagine | `ghcr.io/rickymandich/calendario-cavalcalupi:main` (costruita su GitHub) | `calendario-cavalcalupi:dev` |
 | Accesso | Traefik, `calendario-cavalcalupi.mandich.dev` (rete esterna `proxy`) | `http://localhost:8000` |
 | MariaDB | solo rete interna | esposta su `localhost:3307` |
 | Utente DB | `calendario_cavalcalupi` senza password, subnet `172.24.0.0/24` | idem, subnet `172.25.0.0/24`, password da `DB_PASSWORD` nel `.env` (può essere vuota) |
@@ -40,7 +40,7 @@ Note:
 - `.dockerignore` esclude i dati di runtime di `storage/` (`app/private`, `app/public`, `logs`, `framework/*`): sono montati come volume e i file creati dal container (`www-data`) possono avere permessi `0700`, per cui `docker compose build` sul server falliva con `error from sender: open .../storage/app/private/imports: permission denied` (deploy bloccato, sito fermo alla versione precedente). Se compare un errore simile su un'altra cartella, aggiungerla al `.dockerignore`. Poiché le cartelle escluse non entrano nell'immagine, lo stage `composer-builder` del `Dockerfile` le ricrea con `mkdir -p` prima di `composer dump-autoload`: senza `storage/framework/views` lo script `artisan package:discover` fallisce con `Please provide a valid cache path`.
 - In produzione l'app sta dietro Cloudflare e Traefik, che terminano il TLS: `bootstrap/app.php` dichiara i proxy fidati (`trustProxies(at: '*')`) così Laravel genera URL `https://` (link del feed ICS, asset). Senza, il link ICS mostrato nel modale era `http://` e Google Calendar non riusciva a sincronizzarlo.
 
-**Deploy.** Il push su `main` lancia `.github/workflows/deploy.yml` (GitHub Actions, secret `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`): via SSH esegue sul server `/home/ubuntu/scripts/deploy.sh calendario-cavalcalupi` (timeout 30 minuti; lo script vive sul server, non nel repository). Lo script (nell'ordine) fa `git pull`, `docker compose build`, `up -d` e **`exec -T app php artisan migrate --force`**, quindi le migrazioni vengono applicate a ogni deploy (l'`entrypoint.sh` del container, invece, non le esegue: vanno lanciate a mano solo se si avvia lo stack senza passare dal deploy). L'immagine di produzione non contiene `composer` ed `npm`: per controllare un pacchetto usare `ls vendor/<vendor>` nel container. La versione mostrata nel footer viene da `.env-overrides` (vedi «Configurazione Environment»). Ogni release sale di versione con `bash/all.sh`.
+**Deploy.** Il push su `main` lancia `.github/workflows/deploy.yml`: il job `build` compila l'immagine su GitHub e la pubblica su `ghcr.io/rickymandich/calendario-cavalcalupi` (tag `main` e `sha-<commit>`); il job `deploy` esegue via SSH (secret `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`) `/home/ubuntu/scripts/deploy-image.sh calendario-cavalcalupi main` (lo script vive sul server, non nel repository). La VM non compila nulla: fa `git pull`, scarica l'immagine, `up -d` ed esegue gli hook in `deploy/` (`post-deploy.sh`: `migrate --force`, `queue:restart`, riavvio di nginx). I push che toccano solo file `.md` non fanno deploy. Se il nuovo container non diventa sano, l'immagine precedente resta disponibile con il tag `:previous`. Le notifiche sono descritte in «Test, build e notifiche». Build a mano sul server, in emergenza: `docker compose build && docker compose up -d`. L'immagine di produzione non contiene `composer` ed `npm`: per controllare un pacchetto usare `ls vendor/<vendor>` nel container. La versione mostrata nel footer viene da `.env-overrides` (vedi «Configurazione Environment»). Ogni release sale di versione con `bash/all.sh`.
 
 ```bash
 # sviluppo
@@ -291,7 +291,7 @@ Comandi (la lista per `/setcommands` di BotFather): `aiuto`, `collega`, `scolleg
 
 1. Su Telegram, da **BotFather**: `/newbot` per creare un bot **dedicato al calendario** (non riusare quello dei deploy). Annotare token e username.
 2. Nel `.env` del server (mai nel repository): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (senza `@`; un'eventuale `@` o spazi attorno vengono comunque tolti da `config/services.php`), `TELEGRAM_WEBHOOK_SECRET` (stringa casuale a scelta, `A-Z a-z 0-9 _ -`). Senza token il bot e le notifiche sono spenti e il sito funziona normalmente.
-3. `php artisan migrate` (il `deploy.sh` lo fa già) e, **dopo il primo deploy**, `docker compose exec app php artisan telegram:set-webhook` (il deploy non lo esegue; serve `APP_URL` in `https://`). `php artisan telegram:set-webhook --info` mostra lo stato, `--delete` rimuove il webhook.
+3. `php artisan migrate` (il deploy lo fa già) e, **dopo il primo deploy**, `docker compose exec app php artisan telegram:set-webhook` (il deploy non lo esegue; serve `APP_URL` in `https://`). `php artisan telegram:set-webhook --info` mostra lo stato, `--delete` rimuove il webhook.
 4. Aggiungere il bot al gruppo dell'associazione. Un amministratore del gruppo Telegram che sia anche CD/Admin sul sito (account collegato) scrive `/imposta_topic` **dentro il topic «presenza»** e preme il pulsante: da quel momento le notifiche vanno lì. Il bot lavora in un solo gruppo e **abbandona** qualsiasi altro gruppo in cui lo aggiungono.
 5. **Sviluppo locale**: niente webhook pubblico, si usa `php artisan telegram:poll` (long polling, stessa logica del webhook; rimuove un eventuale webhook). Con `APP_URL=http://localhost` i pulsanti con link vengono omessi (Telegram rifiuterebbe l'intero messaggio); il testo del link di collegamento resta nel messaggio.
 
@@ -444,3 +444,9 @@ Task pianificati (`routes/console.php`), eseguiti in produzione dal servizio `wo
 ## 🔷 Logo Hexmire
 
 Il logo del sito è la cornice personale (`https://mandich.dev/main-logo.svg`) con dentro `public/icon.svg`. Lo stage `icon-builder` scarica la cornice, la compone con `docker/icons/compose-logo.py` (riserva: `docker/icons/main-logo.svg`) e genera le icone. Il logo composto è `build/icons/logo.svg`; header, login, apple-touch e icone 192/512 usano il logo composto, anche le favicon 16/32/48. Build-arg: `LOGO_URL`, `LOGO_CACHEBUST`. La cornice viene riscaricata quando cambia `.env-overrides` (ogni release). Dove le sezioni sopra dicono che le icone derivano solo da `public/icon.svg`, vale questa. `public/icon.svg` è ritagliato a cerchio, così non copre l'esagono.
+
+## Test, build e notifiche
+
+- Il workflow di deploy esegue in ordine `test` (`composer test` su PHP 8.2), `build` e `deploy`: se un passo fallisce i successivi non partono.
+- `test` e `build` mandano su Telegram inizio, successo ed errore con `.github/notify.sh`. Servono i secret della repo `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` (senza, i messaggi vengono saltati).
+- Le notifiche del deploy (inizio, riuscito, fallito con vecchia versione online, sito down) le manda `~/scripts/deploy-image.sh` sul server, che legge `~/scripts/telegram.env`.
