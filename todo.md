@@ -307,4 +307,17 @@
   - [x] `KeyBunchesTest`, README. Suite completa: 333 test verdi (2026-12-19).
   - [ ] Dopo il deploy: controllare che i mazzi/chiavi già inseriti siano ancora visibili e creare i mazzi reali (numero e proprietari decisi dal CD).
 
-- [ ] **Fase 42: Gestione utenti e posizione del calendario** (dettaglio in `todo/gestioneUtentiEPosizioneCalendario.md`; codice scritto, verifiche aperte)
+- [x] **Fase 42: Logo Hexmire** (`implementationPlan-V-logoHexmire.md`)
+  - [x] Cornice + simbolo composti nella build, favicon piccole col solo simbolo, logo dell'header a 48 px.
+  - [ ] Versione alzata con `bash/all.sh` nella PR; verificare le icone dopo il deploy.
+- [x] Icona della scheda con il logo completo (cornice Hexmire + simbolo)
+
+- [x] **Fase 43: immagine costruita su GitHub** (`implementationPlan-V-buildSuGithub.md`)
+  - [x] Workflow build+deploy su ghcr.io, hook `deploy/post-deploy.sh`, push di soli `.md` senza deploy.
+  - [ ] Sul server: seguire «Da fare sulla VM» del piano e verificare il primo deploy.
+
+## Test e notifiche
+- [x] Test prima della build e notifiche Telegram di test e build
+- [ ] Aggiungere i secret `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` e aggiornare `deploy-image.sh` sul server
+- [x] `bash/all.sh` segue il workflow dopo il push e ne mostra i log (`bash/watch-run.sh`)
+- [x] Modifiche a soli script, workflow o versione: test senza deploy (`.github/needs-deploy.sh`)
